@@ -104,6 +104,56 @@ export interface Fix {
   villagersRejectedDelta: number;
   villagersReviewDelta: number;
   note: string;
+  onParetoFrontier: boolean;
+  complete: boolean;
+  dominatedBy: string[];
+  conditionCount: number;
+  newSignalCount: number;
+  nightWatch: NightWatchView;
+}
+
+export interface ReasonCoverageView {
+  reasonId: string;
+  label: string;
+  reachedRecords: number;
+  firedRecords: number;
+}
+
+export interface SignalCoverageView {
+  signal: string;
+  read: boolean;
+}
+
+export interface StrategyCoverageView {
+  strategyId: string;
+  label: string;
+  generated: number;
+  caught: number;
+  walked: number;
+}
+
+export interface CoverageView {
+  reasons: ReasonCoverageView[];
+  signals: SignalCoverageView[];
+  strategies: StrategyCoverageView[];
+  reasonsReached: number;
+  signalsRead: number;
+  strategiesExercised: number;
+}
+
+export interface NightWatchView {
+  round: number;
+  policyId: string;
+  policyVersion: string;
+  walked: number;
+  caught: number;
+  villagersRejected: number;
+  villagersReview: number;
+  delta: {
+    walkers: number;
+    villagersRejected: number;
+    villagersReview: number;
+  } | null;
 }
 
 export interface CryptEntry {
@@ -116,6 +166,8 @@ export interface LabRun {
   seed: number;
   packId: string;
   totals: RunTotals;
+  baselineWatch: NightWatchView;
+  coverage: CoverageView;
   marks: MemberMark[];
   hits: RuleHits[];
   walkers: Walker[];

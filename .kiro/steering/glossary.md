@@ -6,7 +6,7 @@ inclusion: always
 
 Use these words, with these meanings, in code, specs, tests and screen text.
 
-| Word | Meaning | In Igor | In Salt Circle |
+| Word | Meaning | In Stitch Lab | In Ward Circle |
 |---|---|---|---|
 | world | A seeded population built for one app: villagers and monsters, each with the signals the rules can read. Same seed, same world. | 1,000 sign-up applicants in Vesper | Agent tasks, each a sequence of actions |
 | villager | An honest member of the world. Villagers are how a fix is priced. | An honest applicant | A legitimate agent task |

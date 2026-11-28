@@ -1,8 +1,9 @@
 // World interface types.
-// Core knows nothing about Igor or Salt Circle. A world plugs in through here.
+// Core knows nothing about any app world. A world plugs in through here.
 // No DOM, no Node built-ins.
 
 import type { SignalSchema, Signals } from "../rules/types";
+import type { PolicyTraceEntry } from "../policy/types";
 
 // ---------------------------------------------------------------------------
 // Members
@@ -10,13 +11,13 @@ import type { SignalSchema, Signals } from "../rules/types";
 
 /**
  * A villager is an honest member. Each villager presents exactly one signal
- * record (Igor) or one or more records (Salt Circle actions). Core sees only
+ * record or one or more ordered records. Core sees only the records; the truth
  * the records; the truth label lives outside.
  */
 export interface Villager {
   readonly id: string;
   readonly kind: "villager";
-  /** One record per check. Igor: always length 1. Salt Circle: one per action. */
+  /** One signal record per policy check. */
   readonly records: readonly Signals[];
 }
 
@@ -27,6 +28,8 @@ export interface Villager {
 export interface Monster<S> {
   readonly id: string;
   readonly kind: "monster";
+  /** Stable world-supplied attack strategy. It is never part of policy signals. */
+  readonly strategyId: string;
   /** Full ordered list of stitches the monster was generated with. */
   readonly stitches: readonly S[];
   /** Signal records built from the full stitch list. Same as world.records(stitches). */
@@ -40,8 +43,7 @@ export type Member<S> = Villager | Monster<S>;
 // ---------------------------------------------------------------------------
 
 /**
- * A World is what a world implementation (Igor, Salt Circle, or the test world)
- * gives to core. Core never imports from apps/.
+ * A World is what an application-specific world implementation gives to core.
  *
  * S is the stitch type, defined by the world.
  */
@@ -68,7 +70,7 @@ export interface World<S> {
 
   /**
    * Plain-English label for a stitch, for the autopsy.
-   * e.g. "a child's ID number" or "$499 refund"
+   * e.g. "a high score" or "a second action"
    */
   stitchLabel(stitch: S): string;
 
@@ -88,7 +90,11 @@ export interface RecordVerdict {
   readonly memberId: string;
   readonly recordIndex: number;
   readonly outcome: "reject" | "review" | "approve";
+  /** Compatibility name for rule-backed policies. */
   readonly ruleId: string | null;
+  /** Policy-agnostic stable reason id; null for a default verdict. */
+  readonly reasonId: string | null;
+  readonly trace: readonly PolicyTraceEntry[];
 }
 
 /** Summary counts for one outcome across all members. */
@@ -109,6 +115,7 @@ export interface RuleHitCount {
 /** A monster that walked: every record approved, harm confirmed. */
 export interface WalkerSummary<S> {
   readonly monsterId: string;
+  readonly strategyId: string;
   readonly stitches: readonly S[];
 }
 

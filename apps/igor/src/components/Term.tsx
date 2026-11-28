@@ -10,6 +10,9 @@ export const GLOSSARY = {
   seed: "A number that builds the same world every time. Same seed and same rules give the same report.",
   shrink: "Cut stitches away one by one while the monster still walks, to find the few that matter.",
   "blind spot": "A signal that would give the monster away, and that none of your rules reads.",
+  "night watch": "One reproducible attacker-versus-defender round on a seeded world.",
+  ward: "A candidate policy defense, measured by the monsters it stops and its price in villagers.",
+  counterexample: "A harmful synthetic scenario that the policy still approves.",
   crypt: "Caught monsters kept as tests. Every rule change sends them through again.",
 } as const;
 

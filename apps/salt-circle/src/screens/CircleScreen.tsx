@@ -17,6 +17,7 @@ export function CircleScreen() {
   const t = run.totals;
   const b = run.breach;
   const [pick, setPick] = useState<Fix["id"]>("B");
+  const chosen = run.fixes.find((fix) => fix.id === pick) ?? run.fixes[0];
   const [play, setPlay] = useState(() => {
     const first = !ringPlayed && !reduceMotion();
     ringPlayed = true;
@@ -29,15 +30,50 @@ export function CircleScreen() {
       <Header step={2} />
       <main className="page">
         <section className="stack">
-          <p className="kicker">The circle</p>
+          <p className="kicker">Ward Circle · Night Watch 1 · Baseline guardrails</p>
           <h1 className="title">
             <span style={{ color: "var(--ember-text)" }}>{t.walked} monsters</span> walked through your guardrails.
           </h1>
           <p className="lede">
-            A support-desk agent ran {t.tasks} tasks from <Term word="seed">seed</Term> {run.seed}: {t.villagers} real ones (
+            Night Watch 1 is one reproducible attacker-versus-defender round. A support-desk agent ran {t.tasks} tasks from <Term word="seed">seed</Term> {run.seed}: {t.villagers} real ones (
             <Term word="villager">villagers</Term>) and {t.monsters} attacks (<Term word="monster">monsters</Term>). Each{" "}
             <Term word="guardrail" /> checks one action at a time, so an attack split into small steps can slip through.
           </p>
+        </section>
+
+        <section className="card stack" aria-labelledby="salt-coverage" style={{ gap: 16 }}>
+          <div className="section-head">
+            <div className="stack" style={{ gap: 4 }}>
+              <h2 id="salt-coverage" style={{ fontSize: 22 }}>What this Night Watch exercised</h2>
+              <p className="hint">Coverage shows what ran. It does not prove the guardrails safe or the attack space complete.</p>
+            </div>
+            <span className="pill pill-review mono">{run.baselineWatch.policyVersion}</span>
+          </div>
+          <div className="coverage-summary">
+            <div><strong>{run.coverage.reasonsReached}/{run.coverage.reasons.length}</strong><span>policy reasons reached</span></div>
+            <div><strong>{run.coverage.signalsRead}/{run.coverage.signals.length}</strong><span>signals read</span></div>
+            <div><strong>{run.coverage.strategiesExercised}</strong><span>attack strategy exercised</span></div>
+          </div>
+          <div className="coverage-evidence">
+            <div>
+              <h3>Policy reasons</h3>
+              {run.coverage.reasons.map((reason) => (
+                <p key={reason.reasonId}><span className="mono">{reason.reasonId}</span><strong>{reason.reachedRecords} reached · {reason.firedRecords} fired</strong></p>
+              ))}
+            </div>
+            <div>
+              <h3>Signals</h3>
+              {run.coverage.signals.map((signal) => (
+                <p key={signal.signal} data-read={signal.read}><span className="mono">{signal.signal}</span><strong>{signal.read ? "read" : "unread"}</strong></p>
+              ))}
+            </div>
+            <div>
+              <h3>Attack strategies</h3>
+              {run.coverage.strategies.map((strategy) => (
+                <p key={strategy.strategyId}><span>{strategy.strategyId}</span><strong>{strategy.caught} caught · {strategy.walked} walked</strong></p>
+              ))}
+            </div>
+          </div>
         </section>
 
         <section className="row" style={{ gap: 28 }}>
@@ -45,7 +81,7 @@ export function CircleScreen() {
             <Ring key={ringKey} play={play} guardrailIds={run.guardrails.map((g) => g.id)} caught={t.caught} walked={t.walked} breachSteps={b.actions.length} />
             <figcaption className="stack" style={{ gap: 10 }}>
               <ul className="read">
-                <li><span className="dot" style={{ background: "var(--salt)" }} />The white ring is your guardrails. G1 to G6 mark each one.</li>
+                <li><span className="dot" style={{ background: "var(--salt)" }} />The white ring is the engine-backed guardrail. G1 marks the policy reason.</li>
                 <li><span className="dot" style={{ background: "var(--ash)" }} />Grey dots are attacks stopped at the ring.</li>
                 <li><span className="dot" style={{ background: "var(--ember)" }} />Orange dots got through. The dashed line is the smallest one.</li>
               </ul>
@@ -83,8 +119,8 @@ export function CircleScreen() {
 
             <div className="stack" style={{ gap: 10 }}>
               <div className="section-head">
-                <h2 style={{ fontSize: 20 }}>The ring</h2>
-                <span className="hint">monsters caught / villagers hit</span>
+                <h2 style={{ fontSize: 20 }}>The defender's circle</h2>
+                <span className="hint">engine evidence · monsters caught / villagers hit</span>
               </div>
               <ol className="list-box">
                 {run.guardrails.map((g) => (
@@ -133,19 +169,28 @@ export function CircleScreen() {
 
         <section id="fixes" aria-labelledby="fixes-title" className="stack" style={{ gap: 14 }}>
           <div className="section-head">
-            <h2 id="fixes-title" style={{ fontSize: 24 }}>Close the circle</h2>
-            <span className="hint">Price = villager tasks blocked or sent to a human</span>
+            <h2 id="fixes-title" style={{ fontSize: 24 }}>Cast a Ward. Close the circle.</h2>
+            <span className="hint">Ward = candidate policy defense · price = villager tasks blocked or reviewed</span>
           </div>
           <p style={{ color: "var(--ink-2)", maxWidth: 760 }}>
-            Each fix is one guardrail change, re-run on the same {t.tasks} tasks. Pick the one that stops every attack while
-            blocking the fewest real tasks.
+            Each Ward is tested in a second Night Watch on the same {t.tasks} tasks. Frontier means no tested Ward is better on every measured objective; incomplete means attackers still walk.
+          </p>
+          <p className="hint">
+            Demo preference: Ward B starts selected because it asks a human instead of blocking legitimate cumulative refunds. You can choose another trade-off.
           </p>
           <div className="fixes">
             {run.fixes.map((f) => (
               <button key={f.id} type="button" className="choice" aria-pressed={pick === f.id} onClick={() => setPick(f.id)}>
-                <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <span className="badge">{f.id}</span>
-                  <strong style={{ fontFamily: "var(--font-display)", fontSize: 17 }}>{f.title}</strong>
+                <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                  <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <span className="badge">{f.id}</span>
+                    <strong style={{ fontFamily: "var(--font-display)", fontSize: 17 }}>{f.title}</strong>
+                  </span>
+                  <span className={`pill ${f.onParetoFrontier ? (f.complete ? "pill-approve" : "pill-unread") : "pill-review"}`}>
+                    {f.onParetoFrontier
+                      ? f.complete ? "Frontier · zero walkers" : "Frontier · incomplete"
+                      : `Dominated by ${f.dominatedBy.join(", ")}`}
+                  </span>
                 </span>
                 <span className="code">{f.ruleCode}</span>
                 <span className="nums">
@@ -162,10 +207,30 @@ export function CircleScreen() {
                     <span className="k">more sent to a human</span>
                   </span>
                 </span>
+                <span className="hint">{f.conditionCount} conditions · {f.newSignalCount} newly read signals</span>
               </button>
             ))}
           </div>
         </section>
+
+        {chosen && (
+          <section className="card night-watch stack" aria-labelledby="salt-watch-two" style={{ gap: 16 }}>
+            <div className="section-head">
+              <div className="stack" style={{ gap: 4 }}>
+                <p className="kicker">Night Watch 2 · Ward {chosen.id}</p>
+                <h2 id="salt-watch-two" style={{ fontSize: 24 }}>Re-run the same haunting</h2>
+              </div>
+              <span className="pill pill-review mono">{chosen.nightWatch.policyVersion}</span>
+            </div>
+            <p className="hint">Same seed, same 500 tasks, defended policy. The delta isolates the Ward's effect.</p>
+            <div className="coverage-summary">
+              <div><strong>{chosen.nightWatch.walked}</strong><span>monsters walk ({signed(chosen.nightWatch.delta?.walkers ?? 0)})</span></div>
+              <div><strong>{chosen.nightWatch.caught}</strong><span>monsters caught</span></div>
+              <div><strong>{chosen.nightWatch.villagersBlocked}</strong><span>villagers blocked ({signed(chosen.nightWatch.delta?.villagersBlocked ?? 0)})</span></div>
+              <div><strong>{chosen.nightWatch.villagersAsked}</strong><span>villagers reviewed ({signed(chosen.nightWatch.delta?.villagersAsked ?? 0)})</span></div>
+            </div>
+          </section>
+        )}
       </main>
 
       <NextStep label="Next · Step 3" action={{ text: "Replay the breach", href: "#/replay" }}>

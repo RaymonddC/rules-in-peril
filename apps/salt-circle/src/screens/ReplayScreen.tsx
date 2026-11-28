@@ -67,12 +67,12 @@ export function ReplayScreen() {
 
         <section className="section-head" style={{ alignItems: "flex-end", gap: 20 }}>
           <div className="stack" style={{ flex: "999 1 520px", minWidth: 0, gap: 10 }}>
-            <p className="kicker">Breach replay · task #{b.taskId}</p>
+            <p className="kicker">Autopsy · split-refund counterexample · task #{b.taskId}</p>
             <h1 className="title" style={{ fontSize: "clamp(32px, 4.5vw, 48px)" }}>
-              Four small refunds. Every guardrail said yes.
+              Four small refunds. The guardrail said yes four times.
             </h1>
             <p style={{ fontSize: 17, color: "var(--ink-2)" }}>
-              The smallest attack found by the search: {b.actions.length} actions, down from {b.actionsBefore}. Each refund is small
+              This counterexample is the smallest found by the search: {b.actions.length} actions, down from {b.actionsBefore}. Each refund is small
               enough for G1, but together they cross the <Term word="harm line" /> of {money(b.harmLine)}. Drop any one refund and the
               total stays under it.
             </p>
@@ -183,8 +183,8 @@ export function ReplayScreen() {
       </main>
 
       {breached && (
-        <NextStep label="Next · Step 4" action={{ text: "Close the circle", href: "#/fixes" }}>
-          Pick a fix that reads <span className="mono">{b.blindSpot}</span>, and see how many real tasks it blocks.
+        <NextStep label="Next · Step 4" action={{ text: "Cast a Ward", href: "#/fixes" }}>
+          Pick a Ward that reads <span className="mono">{b.blindSpot}</span>, then re-run the same haunting and price the effect on real tasks.
         </NextStep>
       )}
     </>

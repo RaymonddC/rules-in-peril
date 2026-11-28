@@ -19,8 +19,8 @@ One engine, the skeleton, that does four things to a rule set:
 
 Two apps run on that engine. Only the monsters change.
 
-- **Igor.** The rules are sign-up rules in `rules.json`. A monster is a fake identity stitched from borrowed and invented parts.
-- **Salt Circle.** The rules are AI-agent guardrails. A monster is a sequence of agent actions.
+- **Stitch Lab** (`apps/igor/`). The policy is sign-up rules in `rules.json`. A monster is a synthetic identity stitched from borrowed and invented parts.
+- **Ward Circle** (`apps/salt-circle/`). The policy is AI-agent guardrails. A monster is a stateful sequence of agent actions.
 
 RIP is a pre-release lab. It is not a production fraud detector.
 
@@ -44,7 +44,7 @@ RIP is a pre-release lab. It is not a production fraud detector.
 | R4 | Shrink each monster that walks to its smallest form | P0 | One more cut gets it caught |
 | R5 | Propose fixes and price each one | P0 | Rejected and review counts are shown |
 | R6 | Save caught monsters to the crypt and re-run them | P0 | The CLI exits 1 if one walks again |
-| R7 | Salt Circle world: agent actions against guardrails | P0 | The split-refund breach is found |
+| R7 | Ward Circle world: agent actions against guardrails | P0 | The split-refund breach is found |
 | R8 | Rules editor and Villagers screen | P1 | Rules change without editing JSON |
 | R9 | Kiro MCP tools `run_lab` and `explain_monster` | P1 | Callable from Kiro chat |
 
@@ -62,7 +62,7 @@ RIP is a pre-release lab. It is not a production fraud detector.
 - No monster in the crypt walks again.
 - Same seed and same rules give the same report.
 
-## Igor world
+## Stitch Lab world (`apps/igor`)
 
 Signals are the only things a rule can read.
 
@@ -106,7 +106,7 @@ No rule in the pack reads `registry`. That is the gap the demo finds.
 
 **Demo acceptance.** With seed 1818 and the starter pack, a borrowed-number monster walks and shrinks to two stitches (a child's ID number, a made-up name), and the autopsy shows that no rule reads `registry`.
 
-## Salt Circle world
+## Ward Circle world (`apps/salt-circle`)
 
 Agent actions are checked against guardrails, one action at a time.
 
@@ -114,9 +114,9 @@ Agent actions are checked against guardrails, one action at a time.
 
 ## Screens
 
-- Igor, P0: Start, Lab, Autopsy, Close the gap, Crypt.
-- Igor, P1: Villagers, Rules editor.
-- Salt Circle, P0: The circle, Breach replay.
+- Stitch Lab, P0: Start, Night Watch, Autopsy, Cast a Ward, Crypt.
+- Stitch Lab, P1: Villagers, Rules editor.
+- Ward Circle, P0: The circle, Breach replay.
 - Screen text is in English and in plain words: stitched, walked, villagers.
 - Say "the smallest found by the search". Never claim a proven minimum.
 

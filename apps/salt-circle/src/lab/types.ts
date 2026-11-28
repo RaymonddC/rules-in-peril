@@ -48,12 +48,49 @@ export interface Fix {
   monstersWalk: number;
   villagersBlockedDelta: number;
   villagersAskedDelta: number;
+  onParetoFrontier: boolean;
+  complete: boolean;
+  dominatedBy: string[];
+  conditionCount: number;
+  newSignalCount: number;
+  nightWatch: NightWatchView;
+}
+
+export interface NightWatchView {
+  round: number;
+  policyId: string;
+  policyVersion: string;
+  walked: number;
+  caught: number;
+  villagersBlocked: number;
+  villagersAsked: number;
+  delta: {
+    walkers: number;
+    villagersBlocked: number;
+    villagersAsked: number;
+  } | null;
+}
+
+export interface CoverageView {
+  reasons: { reasonId: string; reachedRecords: number; firedRecords: number }[];
+  signals: { signal: string; read: boolean }[];
+  strategies: {
+    strategyId: string;
+    generated: number;
+    caught: number;
+    walked: number;
+  }[];
+  reasonsReached: number;
+  signalsRead: number;
+  strategiesExercised: number;
 }
 
 export interface SaltRun {
   seed: number;
   packName: string;
   totals: RunTotals;
+  baselineWatch: NightWatchView;
+  coverage: CoverageView;
   guardrails: Guardrail[];
   breach: Breach;
   fixes: Fix[];

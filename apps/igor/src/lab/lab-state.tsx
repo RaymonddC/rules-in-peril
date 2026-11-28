@@ -1,10 +1,7 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
-import { parseRules, runWorld } from "@rip/core";
-import { makeIgorWorld } from "../../world/index";
-import { IGOR_SCHEMA } from "../../world/schema";
 import { draftsProblem, starterDrafts, toRuleViews, type DraftRule } from "./rule-builder";
-import { rulePacks, sampleRun, SAMPLE_SEED, starterFintech } from "./sample-run";
-import { engineRunToLabRun } from "./adapter";
+import { rulePacks, SAMPLE_SEED, starterFintech } from "./sample-run";
+import { buildIgorLabRun } from "./adapter";
 import type { Fix, LabRun, RulePack, RuleView } from "./types";
 
 interface UploadedRules {
@@ -14,6 +11,11 @@ interface UploadedRules {
 
 /** Where the rules come from: a ready-made pack, the sentence builder, or a file. */
 export type RuleSource = "pack" | "build" | "file";
+
+interface RaiseOverride {
+  rules: RuleView[];
+  packId: string;
+}
 
 interface LabState {
   seed: string;
@@ -31,9 +33,10 @@ interface LabState {
   /** Why the rules can't run yet, in plain words, or null when they can. */
   notReady: string | null;
   run: LabRun | null;
-  raise: () => void;
-  /** True when the run shown is the sample, not what the user asked for. */
-  isSampleStandIn: boolean;
+  /** Validation errors from the last attempted Night Watch. */
+  runError: string | null;
+  /** Returns true only when a real engine run was created. */
+  raise: (override?: RaiseOverride) => boolean;
   chosenFixId: Fix["id"];
   setChosenFixId: (id: Fix["id"]) => void;
   buried: boolean;
@@ -88,7 +91,7 @@ export function LabProvider({ children }: { children: ReactNode }) {
   const [uploaded, setUploaded] = useState<UploadedRules | null>(null);
   const [drafts, setDrafts] = useState<DraftRule[]>(starterDrafts);
   const [run, setRun] = useState<LabRun | null>(null);
-  const [runAsked, setRunAsked] = useState<{ seed: string; custom: boolean } | null>(null);
+  const [runError, setRunError] = useState<string | null>(null);
   const [chosenFixId, setChosenFixId] = useState<Fix["id"]>("B");
   const [buried, setBuried] = useState(false);
   const [playAttack, setPlayAttack] = useState(false);
@@ -122,38 +125,39 @@ export function LabProvider({ children }: { children: ReactNode }) {
       activeRules,
       notReady,
       run,
-      // Run the world for this seed and these rules.
-      // Falls back to the seed 1818 sample when parsing fails.
-      raise: () => {
+      runError,
+      // Run a real Night Watch or return validation errors. Never replace a
+      // failed custom request with unrelated sample results.
+      raise: (override) => {
         const numericSeed = Number(seed);
-        const rulesJson = { rules: activeRules.rules.map((rv) => ({
-          id: rv.id,
-          when: parseConditionCode(rv.code),
-          then: rv.then,
-        })) };
-        const parseResult = parseRules(rulesJson, IGOR_SCHEMA);
-        if (!parseResult.ok) {
-          // Fallback to sample if the rules can't be parsed (e.g. from builder)
-          setRun(sampleRun);
-        } else {
-          const ruleSet = parseResult.ruleSet;
-          const world = makeIgorWorld(numericSeed, 880, 120);
-          const report = runWorld(world, ruleSet, numericSeed);
-          const labRun = engineRunToLabRun(
-            world,
-            report,
-            ruleSet,
-            activeRules.rules,
-            numericSeed,
-            source === "pack" ? packId : "custom",
-          );
-          setRun(labRun);
+        const requestedRules = override?.rules ?? activeRules.rules;
+        const requestedPackId = override?.packId ?? (source === "pack" ? packId : "custom");
+        const rulesJson = {
+          rules: requestedRules.map((rule) => ({
+            id: rule.id,
+            when: parseConditionCode(rule.code),
+            then: rule.then,
+          })),
+        };
+        const result = buildIgorLabRun(
+          rulesJson,
+          requestedRules,
+          numericSeed,
+          requestedPackId,
+        );
+        if (!result.ok) {
+          setRun(null);
+          setRunError(result.errors.join(" "));
+          setPlayAttack(false);
+          return false;
         }
-        setRunAsked({ seed, custom: source !== "pack" });
+
+        setRun(result.run);
+        setRunError(null);
         setBuried(false);
         setPlayAttack(true);
+        return true;
       },
-      isSampleStandIn: runAsked !== null && (runAsked.custom || Number(runAsked.seed) !== SAMPLE_SEED),
       chosenFixId,
       setChosenFixId,
       buried,
@@ -161,7 +165,7 @@ export function LabProvider({ children }: { children: ReactNode }) {
       playAttack,
       attackPlayed: () => setPlayAttack(false),
     };
-  }, [seed, source, packId, uploaded, drafts, pack, run, runAsked, chosenFixId, buried, playAttack]);
+  }, [seed, source, packId, uploaded, drafts, pack, run, runError, chosenFixId, buried, playAttack]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -172,7 +176,9 @@ export function useLab(): LabState {
   return v;
 }
 
-/** The run to show. Screens past Start fall back to the sample so deep links work. */
+/** Screens call this only after App has verified that a measured run exists. */
 export function useRun(): LabRun {
-  return useLab().run ?? sampleRun;
+  const run = useLab().run;
+  if (!run) throw new Error("useRun requires a completed Night Watch");
+  return run;
 }

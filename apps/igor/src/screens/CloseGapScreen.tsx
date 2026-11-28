@@ -11,13 +11,18 @@ const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "
 // The price bar spans 0–10% of villagers, so the 1% promise sits at a tenth.
 const BAR_MAX = 0.1;
 
+/** A Ward is castable only when it closes this Watch and keeps the 1% promise. */
+export function canCastWard(fix: Fix, villagers: number, rejectedToday: number): boolean {
+  return fix.complete && (rejectedToday + fix.villagersRejectedDelta) / villagers <= REJECT_PROMISE;
+}
+
 function CountedPick({ fix, villagers, rejectedToday }: { fix: Fix; villagers: number; rejectedToday: number }) {
   const walk = useCountUp(fix.monstersWalk);
   const rej = useCountUp(rejectedToday + fix.villagersRejectedDelta);
   const rev = useCountUp(fix.villagersReviewDelta);
   return (
     <span className="tabular">
-      With fix {fix.id}: <strong>{walk}</strong> monsters walk · <strong>{rej}</strong> villagers rejected in all (
+      With Ward {fix.id}: <strong>{walk}</strong> monsters walk · <strong>{rej}</strong> villagers rejected in all (
       {((rej / villagers) * 100).toFixed(1)}%) · <strong>{signed(rev)}</strong> sent to review
     </span>
   );
@@ -38,7 +43,7 @@ export function CloseGapScreen() {
       : !keeps(f)
         ? { text: "Turns away too many", cls: "pill-review" }
         : { text: "Stops all, keeps the promise", cls: "pill-ok" };
-  const usable = chosen ? chosen.monstersWalk === 0 : false;
+  const usable = chosen ? canCastWard(chosen, t.villagers, t.villagersRejected) : false;
 
   return (
     <>
@@ -49,19 +54,21 @@ export function CloseGapScreen() {
         </a>
 
         <section className="stack">
-          <p className="kicker">Step 4 · Patch</p>
-          <h1 className="title">Close the gap. See what it costs.</h1>
+          <p className="kicker">Step 4 · Cast a ward</p>
+          <h1 className="title">Cast a ward. See what it costs.</h1>
           <p className="lede">
-            A fix is one new rule. Each one below was re-run on the same {t.applicants.toLocaleString("en-US")} applicants. Its
-            price is the honest <Term word="villager">villagers</Term> it turns away. Pick one.
+            A ward is a candidate policy defense. Each one below was tested in a second Night Watch on the same {t.applicants.toLocaleString("en-US")} synthetic applicants. Its price is the honest <Term word="villager">villagers</Term> it rejects or sends to review. Pick one.
+          </p>
+          <p className="hint">
+            Demo preference: Ward B starts selected because it leaves zero residual walkers in this Night Watch and keeps villager rejection under the 1% promise. You can choose another trade-off.
           </p>
         </section>
 
         <section
-          aria-label="Today, before any fix"
+          aria-label="Baseline before any Ward"
           style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px 32px", padding: "16px 20px", borderRadius: 14, border: "1px dashed var(--line-strong)" }}
         >
-          <strong>Today, no fix</strong>
+          <strong>Night Watch 1 · no Ward</strong>
           <span>
             <strong style={{ color: "var(--ember-strong)" }}>{t.walked}</strong> monsters walk
           </span>
@@ -73,7 +80,7 @@ export function CloseGapScreen() {
           </span>
         </section>
 
-        <section aria-label="Fixes" className="grid-3">
+        <section aria-label="Candidate Wards" className="grid-3">
           {run.fixes.map((f) => {
             const v = verdict(f);
             const share = rejectedAfter(f) / t.villagers;
@@ -83,6 +90,11 @@ export function CloseGapScreen() {
                   <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
                     <span className="badge">{f.id}</span>
                     <strong style={{ fontFamily: "var(--font-display)", fontSize: 18 }}>{f.title}</strong>
+                  </span>
+                  <span className={`pill ${f.onParetoFrontier ? (f.complete ? "pill-ok" : "pill-warn") : "pill-review"}`}>
+                    {f.onParetoFrontier
+                      ? f.complete ? "Frontier · zero walkers" : "Frontier · incomplete"
+                      : `Dominated by ${f.dominatedBy.join(", ")}`}
                   </span>
                 </span>
                 <span className="fix-code">
@@ -120,17 +132,45 @@ export function CloseGapScreen() {
                   {v.text}
                 </span>
                 <span style={{ fontSize: 14, color: "var(--ink-2)" }}>{f.note}</span>
+                <span className="hint">
+                  Complexity: {f.conditionCount} condition{f.conditionCount === 1 ? "" : "s"} · {f.newSignalCount} newly read signal{f.newSignalCount === 1 ? "" : "s"}. Frontier means no tested ward is better on every measured objective; it does not mean the defense is complete.
+                </span>
               </button>
             );
           })}
         </section>
+
+        {chosen && (
+          <section className="card-night stack" aria-labelledby="second-watch" style={{ gap: 16 }}>
+            <div className="section-head">
+              <div className="stack" style={{ gap: 4 }}>
+                <p className="kicker">Night Watch 2 · Ward {chosen.id}</p>
+                <h2 id="second-watch">Re-run the same haunting</h2>
+              </div>
+              <span className="pill pill-review mono">{chosen.nightWatch.policyVersion}</span>
+            </div>
+            <p className="muted">
+              The same seed and the same 1,000 applicants attack the defended policy. This isolates the Ward's effect; it is not a new random sample.
+            </p>
+            <div className="grid-4">
+              <div className="night-result"><strong>{chosen.nightWatch.walked}</strong><span>monsters walk</span></div>
+              <div className="night-result"><strong>{chosen.nightWatch.caught}</strong><span>monsters caught</span></div>
+              <div className="night-result"><strong>{chosen.nightWatch.villagersRejected}</strong><span>villagers rejected ({signed(chosen.nightWatch.delta?.villagersRejected ?? 0)})</span></div>
+              <div className="night-result"><strong>{chosen.nightWatch.villagersReview}</strong><span>villagers review ({signed(chosen.nightWatch.delta?.villagersReview ?? 0)})</span></div>
+            </div>
+          </section>
+        )}
       </main>
 
       {chosen && (
         <NextStep
-          label={usable ? `Next · Apply fix ${chosen.id}` : `Fix ${chosen.id} leaves monsters walking`}
+          label={usable
+            ? `Next · Cast Ward ${chosen.id}`
+            : !chosen.complete
+              ? `Ward ${chosen.id} leaves monsters walking`
+              : `Ward ${chosen.id} breaks the 1% rejection promise`}
           action={{
-            text: `Apply and bury ${t.walked} monsters`,
+            text: `Cast the ward and bury ${t.walked} monsters`,
             disabled: !usable,
             onClick: () => {
               lab.bury();
@@ -139,7 +179,15 @@ export function CloseGapScreen() {
           }}
         >
           <CountedPick fix={chosen} villagers={t.villagers} rejectedToday={t.villagersRejected} />
-          {!usable && <span className="hint"> Pick a fix that stops every monster to close the gap on <span className="mono">{blind}</span>.</span>}
+          {!usable && (
+            <span className="hint">
+              {!chosen.complete ? (
+                <> Pick a Ward that stops every monster to close the gap on <span className="mono">{blind}</span>.</>
+              ) : (
+                <> This Ward stops the demonstrated walkers but rejects more than 1% of villagers. Choose a lower-friction Ward.</>
+              )}
+            </span>
+          )}
         </NextStep>
       )}
     </>

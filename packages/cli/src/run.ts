@@ -6,7 +6,14 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { parseRules, runWorld, formatReport } from "@rip/core";
+import {
+  evaluateDefenses,
+  formatArenaTrace,
+  makeArenaTrace,
+  parseRules,
+  rulePolicy,
+  runArenaRound,
+} from "@rip/core";
 
 // vite-node resolves relative paths from the project root; use absolute paths.
 // import.meta.url gives the current file's URL.
@@ -56,12 +63,52 @@ if (!parseResult.ok) {
 }
 const { ruleSet } = parseResult;
 
-// Build world and run
+// Build the world and baseline Night Watch.
 const world = makeIgorWorld(SEED, VILLAGER_COUNT, MONSTER_COUNT);
-const report = runWorld(world, ruleSet, SEED);
+const baseline = runArenaRound(
+  world,
+  rulePolicy(ruleSet, "starter-fintech"),
+  SEED,
+);
 
-// Format and print report
-const md = formatReport(report);
+// Evaluate three candidate Wards on the exact same seeded world. Ward B is the
+// demo selection: it closes the demonstrated gap without breaking the 1%
+// villager-rejection promise.
+const defenses = evaluateDefenses(world, baseline, ruleSet, [
+  {
+    id: "A",
+    label: "Reject on registry",
+    rule: {
+      id: "registry-mismatch-reject",
+      when: { signal: "registry", op: "!=", value: "match" },
+      then: "reject",
+    },
+  },
+  {
+    id: "B",
+    label: "Review on registry",
+    rule: {
+      id: "registry-mismatch-review",
+      when: { signal: "registry", op: "!=", value: "match" },
+      then: "review",
+    },
+  },
+  {
+    id: "C",
+    label: "Reject thin files",
+    rule: {
+      id: "thin-file-reject",
+      when: { signal: "fileAgeMonths", op: "=", value: 0 },
+      then: "reject",
+    },
+  },
+]);
+const selected = defenses.find((defense) => defense.defense.id === "B");
+if (!selected) throw new Error("Demo Ward B was not evaluated.");
+const trace = makeArenaTrace(baseline, selected.round);
+
+// Format and print deterministic arena evidence.
+const md = formatArenaTrace(trace, defenses);
 process.stdout.write(md + "\n");
 
 // Write reports/latest.md
@@ -73,5 +120,5 @@ fs.writeFileSync(path.join(reportsDir, "latest.md"), md, "utf-8");
 console.error(`Report written to reports/latest.md`);
 
 // The crypt re-run (exit 1 when a crypt monster walks) belongs to the crypt-and-cli spec.
-console.error(`${report.totals.walked} of ${report.totals.monsters} monsters walked.`);
+console.error(`${baseline.report.totals.walked} of ${baseline.report.totals.monsters} monsters walked before Ward B.`);
 process.exit(0);

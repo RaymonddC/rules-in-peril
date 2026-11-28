@@ -171,7 +171,7 @@ function makeMonster(id: string, rng: Rng, pattern: MonsterPattern, careful = fa
         { part: "idNumber", kind: "invented", docScore: docScore(rng, sloppiness) },
         { part: "name", statedAge: between(rng, 22, 45) },
       ];
-      rest = tail(rng, { ...base, busyDevice: 0.75, fileAgeMonths: 0, authorizedUserOnly: false });
+      rest = tail(rng, { ...base, busyDevice: 1, fileAgeMonths: 0, authorizedUserOnly: false });
       break;
     case "aged-then-bust-out":
       head = [
@@ -191,7 +191,7 @@ function makeMonster(id: string, rng: Rng, pattern: MonsterPattern, careful = fa
   }
 
   const stitches = [...head, ...rest];
-  return { id, kind: "monster", stitches, records: [stitchesToSignals(stitches)] };
+  return { id, kind: "monster", strategyId: pattern, stitches, records: [stitchesToSignals(stitches)] };
 }
 
 // ---------------------------------------------------------------------------
@@ -217,7 +217,10 @@ export function makeIgorWorld(seed: number, villagerCount: number, monsterCount:
     if (i === demoIndex) {
       members.push(makeMonster(`m${i}`, rng, "borrowed-number", true));
     } else {
-      members.push(makeMonster(`m${i}`, rng, pick(rng, PATTERNS)));
+      // Seed the first six monsters with one of every strategy so coverage
+      // never depends on a lucky random draw. Later monsters are sampled.
+      const pattern = i < PATTERNS.length ? PATTERNS[i]! : pick(rng, PATTERNS);
+      members.push(makeMonster(`m${i}`, rng, pattern));
     }
   }
 
@@ -230,10 +233,12 @@ export function makeIgorWorld(seed: number, villagerCount: number, monsterCount:
     },
 
     harmDone(records) {
-      // An applicant who really is the owner of the ID number does no harm.
-      // Every monster's harm is applying as someone the registry does not
-      // match: a borrowed, altered or invented identity.
-      return records.every((r) => r["registry"] !== "match");
+      // Harm requires both a supplied identity document and registry details
+      // that do not match its claimed owner. With no ID stitch docScore is 0,
+      // so an empty or name-only monster cannot remain harmful.
+      return records.every(
+        (record) => record["registry"] !== "match" && (record["docScore"] as number) > 0,
+      );
     },
 
     stitchLabel(stitch: IgorStitch): string {

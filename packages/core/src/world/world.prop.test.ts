@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { parseRules } from "../rules/parse";
 import { runWorld } from "./generate";
 import { formatReport } from "./report";
-import { makeTestWorld, TEST_SCHEMA, HARM_LINE } from "./test-world";
+import { makeTestWorld, TEST_SCHEMA } from "./test-world";
 
 // Arbitrary: a small seed
 const arbSeed = fc.integer({ min: 1, max: 1_000_000 });

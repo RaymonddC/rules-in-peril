@@ -10,10 +10,10 @@ const LANDING = import.meta.env.VITE_LANDING_URL;
 // Each step is a link, so the path through the lab is always visible and
 // you can jump back to any step you have reached.
 const STEPS: { n: Step; label: string; hint: string; to: Route }[] = [
-  { n: 1, label: "Load", hint: "Pick the rules", to: { screen: "start" } },
-  { n: 2, label: "Attack", hint: "See who got in", to: { screen: "lab" } },
-  { n: 3, label: "Shrink", hint: "Find the core", to: { screen: "autopsy", monsterId: 17 } },
-  { n: 4, label: "Patch", hint: "Price a fix", to: { screen: "close-the-gap" } },
+  { n: 1, label: "Load", hint: "Bring the policy", to: { screen: "start" } },
+  { n: 2, label: "Night Watch", hint: "Attack the defender", to: { screen: "lab" } },
+  { n: 3, label: "Autopsy", hint: "Shrink one walker", to: { screen: "autopsy", monsterId: 17 } },
+  { n: 4, label: "Ward", hint: "Price a defense", to: { screen: "close-the-gap" } },
 ];
 
 export function Header({ step }: { step: Step }) {
@@ -24,8 +24,8 @@ export function Header({ step }: { step: Step }) {
       <a className="brand" href={href({ screen: "start" })}>
         <span className="brand-rip">RIP</span>
         <span className="brand-bar" />
-        <span className="brand-app">Igor</span>
-        <span className="brand-sub">Sign-up rules lab</span>
+        <span className="brand-app">Stitch Lab</span>
+        <span className="brand-sub">Adversarial policy arena</span>
       </a>
       <nav aria-label="Lab steps">
         <ol className="steps">

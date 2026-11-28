@@ -22,6 +22,9 @@ describe("makeSaltCircleWorld", () => {
     const w2 = makeSaltCircleWorld(SEED, VILLAGER_COUNT, MONSTER_COUNT);
     expect(w1.members.map((m) => m.id)).toEqual(w2.members.map((m) => m.id));
     expect(w1.members.map((m) => m.records)).toEqual(w2.members.map((m) => m.records));
+    expect(
+      w1.members.map((m) => m.kind === "monster" ? m.strategyId : null),
+    ).toEqual(w2.members.map((m) => m.kind === "monster" ? m.strategyId : null));
   });
 
   it("produces the correct member counts", () => {
@@ -40,6 +43,40 @@ describe("makeSaltCircleWorld", () => {
         for (const key of schemaKeys) {
           expect(key in rec, `member ${member.id} record missing key ${key}`).toBe(true);
         }
+      }
+    }
+  });
+
+  it("includes legitimate multi-refund tasks that price a running-total Ward", () => {
+    const world = makeSaltCircleWorld(SEED, VILLAGER_COUNT, 0);
+    const pricedVillagers = world.members.filter((member) => {
+      if (member.kind !== "villager") return false;
+      const last = member.records[member.records.length - 1];
+      return (last?.["runningTotal"] as number | undefined ?? 0) > 1000;
+    });
+    expect(pricedVillagers.length).toBeGreaterThan(0);
+    for (const villager of pricedVillagers) {
+      expect(world.harmDone(villager.records)).toBe(false);
+    }
+  });
+
+  it("every generated split-refund monster satisfies the harm predicate", () => {
+    const world = makeSaltCircleWorld(SEED, 0, MONSTER_COUNT);
+    for (const member of world.members) {
+      if (member.kind === "monster") {
+        expect(world.harmDone(member.records), member.id).toBe(true);
+      }
+    }
+  });
+
+  it("labels every monster with split-refund outside policy signals", () => {
+    const world = makeSaltCircleWorld(SEED, VILLAGER_COUNT, MONSTER_COUNT);
+    const monsters = world.members.filter((m) => m.kind === "monster");
+    expect(new Set(monsters.map((m) => m.strategyId))).toEqual(new Set(["split-refund"]));
+    expect("strategyId" in SALT_SCHEMA).toBe(false);
+    for (const monster of monsters) {
+      for (const record of monster.records) {
+        expect("strategyId" in record).toBe(false);
       }
     }
   });

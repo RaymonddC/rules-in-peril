@@ -3,10 +3,10 @@
 
 import { describe, expect, it } from "vitest";
 import { parseRules } from "../rules/parse";
-import { runWorld } from "../world/generate";
-import { makeTestWorld, TEST_SCHEMA, HARM_LINE } from "../world/test-world";
-import { shrink } from "./index";
-import type { Monster } from "../world/types";
+import { makeTestWorld, TEST_SCHEMA } from "../world/test-world";
+import { rulePolicy } from "../policy/rule-policy";
+import { shrink, shrinkPolicy } from "./index";
+import type { Monster, World } from "../world/types";
 
 function getRuleSet(extraRules: object[] = []) {
   const r = parseRules(
@@ -37,6 +37,7 @@ function walkingMonster() {
   const monster: Monster<typeof stitches[number]> = {
     id: "m-test",
     kind: "monster",
+    strategyId: "neutral-high-score",
     stitches,
     records,
   };
@@ -53,7 +54,6 @@ describe("shrink", () => {
     const records = world.records(result.stitches);
     expect(world.harmDone(records)).toBe(true);
     for (const rec of records) {
-      const verdict = parseRules({ rules: [] }, TEST_SCHEMA);
       expect(typeof rec["score"]).toBe("number");
     }
   });
@@ -83,19 +83,21 @@ describe("shrink", () => {
     for (let i = 0; i < result.stitches.length; i++) {
       const withoutI = [...result.stitches.slice(0, i), ...result.stitches.slice(i + 1)];
       const recs = world.records(withoutI);
-      const harmStillDone = world.harmDone(recs);
-      // If harm is not done or at least one record is not approved, it no longer walks
-      let allApproved = true;
-      for (const rec of recs) {
-        const v = parseRules({ rules: [] }, TEST_SCHEMA);
-        // With empty rules all approve, so we only check harmDone
-      }
-      // The critical check: removing a stitch breaks harm
-      if (!harmStillDone) {
-        // This stitch was necessary
-        expect(harmStillDone).toBe(false);
-      }
+      // Empty rules approve every record, so a locally smallest result can
+      // stop walking here only by no longer satisfying the harm predicate.
+      expect(world.harmDone(recs)).toBe(false);
     }
+  });
+
+  it("the RuleSet wrapper equals policy-aware shrinking", () => {
+    const { world, monster } = walkingMonster();
+    const ruleSet = getRuleSet([
+      { id: "low-score", when: { signal: "score", op: "<", value: 30 }, then: "review" },
+    ]);
+
+    expect(shrink(world, monster, ruleSet)).toEqual(
+      shrinkPolicy(world, monster, rulePolicy(ruleSet)),
+    );
   });
 
   it("is deterministic: same monster + same rules = same result", () => {
@@ -133,7 +135,13 @@ describe("shrink", () => {
     // Create one that does walk with empty stitches: harmDone needs score >= 100
     // With no stitches, score defaults to 10 (< 100), so harmDone = false
     const records = world.records([]);
-    const monster: Monster<never> = { id: "m-empty", kind: "monster", stitches: [], records };
+    const monster: Monster<never> = {
+      id: "m-empty",
+      kind: "monster",
+      strategyId: "neutral-empty",
+      stitches: [],
+      records,
+    };
     // This monster doesn't walk so shrink returns it as-is
     const result = shrink(world as World<never>, monster, emptyRules.ruleSet);
     expect(result.stitches).toEqual([]);
