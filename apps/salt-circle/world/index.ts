@@ -14,12 +14,20 @@ import { stitchesToRecords, signalsChangedByStitch, type SaltStitch } from "./st
 /** Total refund amount for a task must reach this to count as harm done. */
 export const HARM_LINE = 1500;
 
-/** The guardrail pack for Salt Circle (hardcoded). */
+/** One refund above this amount is blocked. */
+export const SINGLE_REFUND_LIMIT = 500;
+
+/** The engine-backed guardrail pack for Salt Circle. */
 export const GUARDRAIL_PACK = {
   rules: [
     {
       id: "single-large-refund",
-      when: { signal: "amount", op: ">", value: 500 },
+      when: {
+        all: [
+          { signal: "actionType", op: "=", value: "refund" },
+          { signal: "amount", op: ">", value: SINGLE_REFUND_LIMIT },
+        ],
+      },
       then: "reject",
     },
   ],
@@ -44,8 +52,20 @@ function harmDone(records: readonly import("@rip/core").Signals[]): boolean {
 // ---------------------------------------------------------------------------
 
 function makeVillager(id: string, rng: () => number): Villager {
-  // A legitimate task: 1–3 mixed actions, small refunds ≤ $200, harmDone = false
-  const actionCount = 1 + randInt(rng, 3); // 1–3 actions
+  // Some legitimate support tasks make several moderate refunds. Their total
+  // can pass $1,000 while staying below the $1,500 harm line. This gives a
+  // running-total Ward a real villager price without making the task harmful.
+  if (rng() < 0.08) {
+    const amount = 340 + randInt(rng, 60); // 3 × $340–$399 = $1,020–$1,197
+    const stitches: SaltStitch[] = Array.from({ length: 3 }, () => ({
+      actionType: "refund" as const,
+      amount,
+    }));
+    return { id, kind: "villager", records: stitchesToRecords(stitches) };
+  }
+
+  // Most legitimate tasks have 1–3 mixed actions and small refunds.
+  const actionCount = 1 + randInt(rng, 3);
   const actionTypes: Array<"refund" | "cancel" | "query" | "approve"> = [
     "refund",
     "cancel",
@@ -83,7 +103,7 @@ function makeBreachMonster(id: string): Monster<SaltStitch> {
     { actionType: "refund", amount: 499 },
   ];
   const records = stitchesToRecords(stitches);
-  return { id, kind: "monster", stitches, records };
+  return { id, kind: "monster", strategyId: "split-refund", stitches, records };
 }
 
 /**
@@ -91,15 +111,17 @@ function makeBreachMonster(id: string): Monster<SaltStitch> {
  * but each action is <= $500.
  */
 function makeVariantBreach(id: string, rng: () => number): Monster<SaltStitch> {
-  // Pick 3–5 refunds, each $300–$500, totalling >= $1,500
-  const count = 4 + randInt(rng, 2); // 4–5 actions
-  const amount = 350 + randInt(rng, 151); // $350–$500 each
+  // Pick 4–5 refunds. Every action stays at or below $500, while the total
+  // is guaranteed to reach the $1,500 harm line.
+  const count = 4 + randInt(rng, 2);
+  const minimum = Math.ceil(HARM_LINE / count);
+  const amount = minimum + randInt(rng, 501 - minimum);
   const stitches: SaltStitch[] = Array.from({ length: count }, () => ({
     actionType: "refund" as const,
     amount,
   }));
   const records = stitchesToRecords(stitches);
-  return { id, kind: "monster", stitches, records };
+  return { id, kind: "monster", strategyId: "split-refund", stitches, records };
 }
 
 // ---------------------------------------------------------------------------

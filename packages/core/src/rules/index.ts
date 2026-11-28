@@ -18,6 +18,15 @@ export { DEFAULT_OUTCOME } from "./types";
 export { parseRules } from "./parse";
 export { evaluate, matches, runRules, signalsRead } from "./evaluate";
 
+// Decision-policy abstraction
+export type {
+  DecisionPolicy,
+  PolicyContext,
+  PolicyTraceEntry,
+  PolicyVerdict,
+} from "../policy/types";
+export { rulePolicy } from "../policy/rule-policy";
+
 // World types and generation
 export type {
   Member,
@@ -33,10 +42,41 @@ export type {
 export { makePrng, pick, randInt, runWorld, shuffle } from "../world/generate";
 export { formatReport } from "../world/report";
 
+// Adversarial arena: policy-aware runs, coverage and Night Watch rounds
+export type {
+  ArenaCoverage,
+  ArenaDelta,
+  ArenaRound,
+  ArenaTrace,
+  ReasonCoverage,
+  SignalCoverage,
+  StrategyCoverage,
+} from "../arena/types";
+export {
+  makeArenaTrace,
+  runArenaRound,
+  runPolicyWorld,
+} from "../arena/run-policy-world";
+export { formatArenaTrace } from "../arena/report";
+
 // Shrink
-export { shrink } from "../shrink/index";
+export { shrink, shrinkPolicy } from "../shrink/index";
 export type { ShrinkResult } from "../shrink/index";
 
-// Pricing
+// Defense evaluation and Pareto frontier
+export type {
+  DefenseEvaluation,
+  DefenseObjectives,
+  ProposedDefense,
+} from "../defense/types";
+export type { ObjectiveCandidate } from "../defense/pareto";
+export {
+  dominates,
+  paretoDominators,
+  paretoFrontier,
+} from "../defense/pareto";
+export { evaluateDefenses } from "../defense/evaluate-defenses";
+
+// Pricing compatibility API
 export { priceFixes } from "../pricing/index";
 export type { PricedFix, ProposedFix } from "../pricing/index";

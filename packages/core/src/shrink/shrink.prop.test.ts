@@ -11,30 +11,37 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { evaluate } from "../rules/evaluate";
 import { parseRules } from "../rules/parse";
-import { makePrng, randInt, pick } from "../world/generate";
-import { makeTestWorld, TEST_SCHEMA, HARM_LINE } from "../world/test-world";
+import { makePrng, randInt, shuffle } from "../world/generate";
+import { makeTestWorld, TEST_SCHEMA, HARM_LINE, type TestStitch } from "../world/test-world";
 import type { Monster, World } from "../world/types";
 import type { RuleSet } from "../rules/types";
-import { shrink } from "./index";
+import { rulePolicy } from "../policy/rule-policy";
+import { shrinkPolicy } from "./index";
 
 // --- Helpers ---
 
-/** Build a monster guaranteed to walk with empty rules. Score >= HARM_LINE. */
+/** Build a varied monster guaranteed to walk with empty rules. */
 function makeWalkingMonster(seed: number): {
   world: ReturnType<typeof makeTestWorld>;
-  monster: Monster<{ part: "highScore"; value: number } | { part: "cleanFlag" } | { part: "localZone" }>;
+  monster: Monster<TestStitch>;
 } {
   const world = makeTestWorld(seed, 0, 0);
-  const stitches = [
-    { part: "highScore" as const, value: HARM_LINE + 10 },
-    { part: "cleanFlag" as const },
-    { part: "localZone" as const },
-  ] as const;
-  const records = world.records(stitches);
-  const monster = {
+  const rng = makePrng(seed);
+  const stitches: TestStitch[] = [
+    { part: "highScore", value: HARM_LINE + randInt(rng, 101) },
+    { part: "cleanFlag" },
+    rng() < 0.5 ? { part: "localZone" } : { part: "remoteZone" },
+  ];
+  if (rng() < 0.5) {
+    stitches.push({ part: "secondRecord", score: 1 + randInt(rng, 80) });
+  }
+  const ordered = shuffle(rng, stitches);
+  const records = world.records(ordered);
+  const monster: Monster<TestStitch> = {
     id: `m-prop-${seed}`,
-    kind: "monster" as const,
-    stitches,
+    kind: "monster",
+    strategyId: records.length > 1 ? "multi-record" : "single-record",
+    stitches: ordered,
     records,
   };
   return { world, monster };
@@ -66,7 +73,7 @@ describe("Property 1: Shrink keeps walking", () => {
         (seed) => {
           const { world, monster } = makeWalkingMonster(seed);
           const ruleSet = emptyRuleSet();
-          const result = shrink(world, monster, ruleSet);
+          const result = shrinkPolicy(world, monster, rulePolicy(ruleSet));
           expect(walksUnderRules(world, ruleSet, result.stitches)).toBe(true);
         },
       ),
@@ -84,7 +91,7 @@ describe("Property 2: Shrink never adds", () => {
         (seed) => {
           const { world, monster } = makeWalkingMonster(seed);
           const ruleSet = emptyRuleSet();
-          const result = shrink(world, monster, ruleSet);
+          const result = shrinkPolicy(world, monster, rulePolicy(ruleSet));
           expect(result.stitches.length).toBeLessThanOrEqual(monster.stitches.length);
         },
       ),
@@ -102,7 +109,7 @@ describe("Property 3: Locally smallest", () => {
         (seed) => {
           const { world, monster } = makeWalkingMonster(seed);
           const ruleSet = emptyRuleSet();
-          const result = shrink(world, monster, ruleSet);
+          const result = shrinkPolicy(world, monster, rulePolicy(ruleSet));
 
           for (let i = 0; i < result.stitches.length; i++) {
             const withoutI = [
@@ -127,8 +134,8 @@ describe("Property 4: Deterministic", () => {
         (seed) => {
           const { world, monster } = makeWalkingMonster(seed);
           const ruleSet = emptyRuleSet();
-          const r1 = shrink(world, monster, ruleSet);
-          const r2 = shrink(world, monster, ruleSet);
+          const r1 = shrinkPolicy(world, monster, rulePolicy(ruleSet));
+          const r2 = shrinkPolicy(world, monster, rulePolicy(ruleSet));
           expect(r1.stitches).toEqual(r2.stitches);
           expect(r1.removedCount).toBe(r2.removedCount);
           expect(r1.blindSpot).toEqual(r2.blindSpot);

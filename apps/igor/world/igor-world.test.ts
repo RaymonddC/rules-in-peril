@@ -2,7 +2,15 @@
 // Feature: igor-world (R2, R3)
 
 import { describe, expect, it } from "vitest";
-import { evaluate, parseRules, runWorld, shrink } from "@rip/core";
+import {
+  evaluate,
+  evaluateDefenses,
+  parseRules,
+  rulePolicy,
+  runArenaRound,
+  runWorld,
+  shrink,
+} from "@rip/core";
 import { makeIgorWorld } from "./index";
 import { IGOR_SCHEMA } from "./schema";
 
@@ -53,6 +61,9 @@ describe("makeIgorWorld", () => {
     const w2 = makeIgorWorld(SEED, VILLAGER_COUNT, MONSTER_COUNT);
     expect(w1.members.map((m) => m.id)).toEqual(w2.members.map((m) => m.id));
     expect(w1.members.map((m) => m.records)).toEqual(w2.members.map((m) => m.records));
+    expect(
+      w1.members.map((m) => m.kind === "monster" ? m.strategyId : null),
+    ).toEqual(w2.members.map((m) => m.kind === "monster" ? m.strategyId : null));
   });
 
   it("different seeds give different worlds", () => {
@@ -89,6 +100,46 @@ describe("makeIgorWorld", () => {
       if (member.kind !== "monster") continue;
       const rebuilt = world.records(member.stitches);
       expect(rebuilt).toEqual(member.records);
+    }
+  });
+
+  it("generates all six stable attack strategies outside policy signals", () => {
+    const world = makeIgorWorld(SEED, VILLAGER_COUNT, MONSTER_COUNT);
+    const strategies = new Set(
+      world.members
+        .filter((m) => m.kind === "monster")
+        .map((m) => m.strategyId),
+    );
+    expect([...strategies].sort()).toEqual([
+      "aged-then-bust-out",
+      "borrowed-number",
+      "fully-fabricated",
+      "manipulated-twin",
+      "piggyback",
+      "ring",
+    ]);
+    expect("strategyId" in IGOR_SCHEMA).toBe(false);
+    for (const member of world.members) {
+      for (const record of member.records) {
+        expect("strategyId" in record).toBe(false);
+      }
+    }
+  });
+
+  it("an empty or name-only stitch set cannot do identity harm", () => {
+    const world = makeIgorWorld(SEED, 0, 1);
+    expect(world.harmDone(world.records([]))).toBe(false);
+    expect(world.harmDone(world.records([{ part: "name", statedAge: 34 }]))).toBe(false);
+  });
+
+  it("every ring strategy has a shared-device signal", () => {
+    const world = makeIgorWorld(SEED, 0, MONSTER_COUNT);
+    const rings = world.members.filter(
+      (member) => member.kind === "monster" && member.strategyId === "ring",
+    );
+    expect(rings.length).toBeGreaterThan(0);
+    for (const ring of rings) {
+      expect(ring.records[0]?.["deviceIds24h"] as number).toBeGreaterThanOrEqual(3);
     }
   });
 
@@ -163,6 +214,32 @@ describe("Igor world with starter pack", () => {
       const approved = records.every((r) => evaluate(ruleSet, r).outcome === "approve");
       expect(approved && world.harmDone(records), `dropping ${s.part}`).toBe(false);
     }
+  });
+
+  it("registry review is a complete Ward that keeps villager rejection at or below 1%", () => {
+    const world = makeIgorWorld(SEED, VILLAGER_COUNT, MONSTER_COUNT);
+    const ruleSet = getStarterPack();
+    const baseline = runArenaRound(
+      world,
+      rulePolicy(ruleSet, "starter-fintech"),
+      SEED,
+    );
+    const [evaluation] = evaluateDefenses(world, baseline, ruleSet, [
+      {
+        id: "registry-review",
+        label: "Review registry mismatch",
+        rule: {
+          id: "registry-mismatch-review",
+          when: { signal: "registry", op: "!=", value: "match" },
+          then: "review",
+        },
+      },
+    ]);
+
+    expect(evaluation).toBeDefined();
+    expect(evaluation!.objectives.residualWalkers).toBe(0);
+    expect(evaluation!.objectives.villagersRejected / VILLAGER_COUNT).toBeLessThanOrEqual(0.01);
+    expect(evaluation!.onParetoFrontier).toBe(true);
   });
 
   it("villager rejection rate with starter pack is at most 1%", () => {

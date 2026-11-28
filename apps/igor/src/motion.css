@@ -8,6 +8,59 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
+@keyframes ambient-fog {
+  from { transform: translateX(-5vw) scale(1); opacity: 0.55; }
+  to { transform: translateX(7vw) scale(1.08); opacity: 0.9; }
+}
+@keyframes haunted-float {
+  50% { transform: translateY(-8px) rotate(0.5deg); }
+}
+@keyframes halo-breathe {
+  50% { transform: scale(1.08); opacity: 0.58; }
+}
+@keyframes unread-glow {
+  50% { box-shadow: 0 0 0 2px rgb(232 118 44 / 0.14), 0 0 22px rgb(232 118 44 / 0.18); }
+}
+
+.haunted-hero {
+  position: relative;
+  isolation: isolate;
+}
+.haunted-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 230px;
+  height: 230px;
+  top: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(232 118 44 / 0.18), rgb(139 123 176 / 0.08) 46%, transparent 70%);
+  animation: halo-breathe 5s ease-in-out infinite;
+}
+.haunted-hero svg {
+  animation: haunted-float 5s ease-in-out infinite;
+  filter: drop-shadow(0 24px 22px rgb(30 27 36 / 0.15));
+}
+.card,
+.stat,
+.coverage-stat,
+.core-card,
+.night-result {
+  transition: transform 180ms var(--ease-out), border-color 180ms ease, box-shadow 220ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .card:hover,
+  .stat:hover,
+  .coverage-stat:hover {
+    transform: translateY(-2px);
+    border-color: var(--line-strong);
+    box-shadow: 0 16px 34px -28px rgb(30 27 36 / 0.65);
+  }
+}
+.coverage-signals li[data-read="false"] {
+  animation: unread-glow 3.8s ease-in-out infinite;
+}
+
 /* Room for the sticky next-step bar. */
 .page {
   padding-bottom: 140px;
@@ -384,6 +437,12 @@
     animation-duration: 200ms;
     animation-delay: 0ms;
   }
+  body::before,
+  .haunted-hero::before,
+  .haunted-hero svg,
+  .coverage-signals li[data-read="false"] {
+    animation: none;
+  }
   .field[data-playing="true"] span,
   .hits .bars span,
   .nextbar {
@@ -397,5 +456,12 @@
   .term-pop,
   .price-bar span {
     transition-property: opacity;
+  }
+  .card,
+  .stat,
+  .coverage-stat,
+  .core-card,
+  .night-result {
+    transition: none;
   }
 }

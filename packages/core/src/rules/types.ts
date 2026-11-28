@@ -1,5 +1,5 @@
 // Core rule-engine types.
-// These are the only types the rule engine knows. No Igor. No Salt Circle.
+// These are the only types the rule engine knows. No world-specific concepts.
 
 export type SignalValue = number | boolean | string;
 export type Signals = Readonly<Record<string, SignalValue>>;

@@ -75,11 +75,10 @@ export function AutopsyScreen({ monsterId }: { monsterId: number }) {
         </a>
 
         <section className="stack" style={{ gap: 10 }}>
-          <p className="kicker">Step 3 · Shrink</p>
+          <p className="kicker">Step 3 · Autopsy</p>
           <h1 className="title">Monster #{monsterId}: what did it really need?</h1>
           <p className="lede">
-            It got in with {autopsy.stitches.length} fake parts. Igor <Term word="shrink">shrinks</Term> it: it cuts one{" "}
-            <Term word="stitch" /> at a time and checks that it still walks in. What is left is all your rules missed.
+            Monster #{monsterId} is a counterexample: a harmful synthetic applicant the policy approved. It began with {autopsy.stitches.length} fake parts. The autopsy <Term word="shrink">shrinks</Term> it by cutting one <Term word="stitch" /> at a time while it still walks. What remains is the smallest found by the search, not a proven minimum.
           </p>
         </section>
 
@@ -181,7 +180,7 @@ export function AutopsyScreen({ monsterId }: { monsterId: number }) {
       </main>
 
       {finished && (
-        <NextStep label="Next · Step 4" action={{ text: "Close the gap", href: href({ screen: "close-the-gap" }) }}>
+        <NextStep label="Next · Step 4" action={{ text: "Cast a ward", href: href({ screen: "close-the-gap" }) }}>
           Try three fixes for <span className="mono">{autopsy.blindSpot.signal}</span> and see what each one costs honest people.
         </NextStep>
       )}

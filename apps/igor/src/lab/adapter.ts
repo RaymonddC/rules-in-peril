@@ -2,17 +2,33 @@
 // This is the only place that knows both the engine types and the view types.
 // No DOM except through React; no Node built-ins.
 
-import { shrink, priceFixes, signalsRead } from "@rip/core";
-import type { RunReport, World } from "@rip/core";
+import {
+  evaluateDefenses,
+  parseRules,
+  rulePolicy,
+  runArenaRound,
+  shrink,
+  signalsRead,
+} from "@rip/core";
+import type {
+  ArenaRound,
+  RuleSet,
+  RunReport,
+  World,
+} from "@rip/core";
+import { makeIgorWorld } from "../../world/index";
+import { IGOR_SCHEMA } from "../../world/schema";
 import type { IgorStitch } from "../../world/stitches";
 import type {
   Autopsy,
   BodyPart,
+  CoverageView,
   CryptEntry,
   Fix,
   LabRun,
   MemberMark,
   MonsterPattern,
+  NightWatchView,
   RuleHits,
   RuleView,
   RunTotals,
@@ -26,23 +42,21 @@ import type {
 // Pattern detection
 // ---------------------------------------------------------------------------
 
-function detectPattern(stitches: readonly IgorStitch[]): MonsterPattern {
-  const hasBorrowed = stitches.some((s) => s.part === "idNumber" && s.kind === "borrowed");
-  const hasAuthorizedOnly = stitches.some(
-    (s) => s.part === "file" && s.authorizedUserOnly,
-  );
-  const hasHighDevice = stitches.some((s) => s.part === "device" && s.idsInWindow >= 2);
-
-  if (hasBorrowed) return "Borrowed number";
-  if (hasAuthorizedOnly) return "Piggyback";
-  if (hasHighDevice) return "Ring";
-
-  const fileStitch = stitches.find((s) => s.part === "file");
-  if (fileStitch && fileStitch.part === "file" && fileStitch.ageMonths >= 12) {
-    return "Aged then bust-out";
+function detectPattern(strategyId: string): MonsterPattern {
+  switch (strategyId) {
+    case "borrowed-number":
+      return "Borrowed number";
+    case "piggyback":
+      return "Piggyback";
+    case "ring":
+      return "Ring";
+    case "manipulated-twin":
+      return "Manipulated twin";
+    case "aged-then-bust-out":
+      return "Aged then bust-out";
+    default:
+      return "Fully fabricated";
   }
-
-  return "Fully fabricated";
 }
 
 // ---------------------------------------------------------------------------
@@ -138,20 +152,41 @@ function buildAutopsy(
     }
   }
 
-  // oneMoreCut: for each remaining stitch, what rule would catch it if removed?
-  const oneMoreCut = shrunk.map((s) => {
-    const signals = world.signalsChanged(s);
-    // Find a rule that would fire if this stitch were removed
-    const matchingRule = rules.find((rv) => {
-      const changed = new Set(signals);
-      // Simple heuristic: the rule reads a signal this stitch changes
-      const ruleSignals = extractRuleSignals(rv.code);
-      return ruleSignals.some((sig) => changed.has(sig));
-    });
+  // For each remaining stitch, replay the actual policy after removing it.
+  // A locally smallest counterexample must then be caught or cease to do harm.
+  const policy = rulePolicy(ruleSet, "autopsy");
+  const oneMoreCut = shrunk.map((stitch) => {
+    const remaining = shrunk.filter((candidate) => candidate !== stitch);
+    const records = world.records(remaining);
+    const previousOutcomes: import("@rip/core").Outcome[] = [];
+    for (let recordIndex = 0; recordIndex < records.length; recordIndex++) {
+      const verdict = policy.evaluate(records[recordIndex]!, {
+        recordIndex,
+        previousOutcomes: previousOutcomes.slice(),
+      });
+      previousOutcomes.push(verdict.outcome);
+      if (verdict.outcome !== "approve") {
+        const matchingRule = rules.find((rule) => rule.id === verdict.reasonId);
+        return {
+          drop: `Drop the ${stitchNote(stitch)} ${stitch.part}`,
+          caughtBy: verdict.reasonId ?? "Policy",
+          ruleCode: matchingRule?.code ?? verdict.outcome,
+        };
+      }
+    }
+
+    if (!world.harmDone(records)) {
+      return {
+        drop: `Drop the ${stitchNote(stitch)} ${stitch.part}`,
+        caughtBy: "Harm stops",
+        ruleCode: "The rebuilt scenario no longer does the intended harm",
+      };
+    }
+
     return {
-      drop: `Drop the ${stitchNote(s)} ${s.part}`,
-      caughtBy: matchingRule?.id ?? "default",
-      ruleCode: matchingRule?.code ?? "approve",
+      drop: `Drop the ${stitchNote(stitch)} ${stitch.part}`,
+      caughtBy: "Not reproduced",
+      ruleCode: "The counterexample no longer walks",
     };
   });
 
@@ -185,14 +220,6 @@ function buildAutopsy(
       body: `No rule reads "${blindSignal}", so this signal never fires.`,
     },
   };
-}
-
-function extractRuleSignals(code: string): string[] {
-  // Parse "signal op value and signal op value ..." patterns
-  const parts = code.split(/\s+and\s+/);
-  return parts
-    .map((part) => part.trim().split(/\s+/)[0] ?? "")
-    .filter((s) => s.length > 0);
 }
 
 function describeStitch(s: IgorStitch): string {
@@ -259,17 +286,77 @@ function buildMarks(
 }
 
 // ---------------------------------------------------------------------------
+// Arena evidence → view evidence
+// ---------------------------------------------------------------------------
+
+function toNightWatch(round: ArenaRound<IgorStitch>): NightWatchView {
+  return {
+    round: round.round,
+    policyId: round.policy.id,
+    policyVersion: round.policy.version,
+    walked: round.report.totals.walked,
+    caught: round.report.totals.caught,
+    villagersRejected: round.report.byOutcome.reject.villagers,
+    villagersReview: round.report.byOutcome.review.villagers,
+    delta: round.deltaFromBaseline ? { ...round.deltaFromBaseline } : null,
+  };
+}
+
+function strategyLabel(strategyId: string): string {
+  return strategyId
+    .split("-")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
+function toCoverage(
+  round: ArenaRound<IgorStitch>,
+  rules: readonly RuleView[],
+): CoverageView {
+  const reasons = round.coverage.reasons.map((reason) => ({
+    ...reason,
+    label: rules.find((rule) => rule.id === reason.reasonId)?.plain ?? reason.reasonId,
+  }));
+  const signals = round.coverage.signals.map((signal) => ({ ...signal }));
+  const strategies = round.coverage.strategies.map((strategy) => ({
+    ...strategy,
+    label: strategyLabel(strategy.strategyId),
+  }));
+  return {
+    reasons,
+    signals,
+    strategies,
+    reasonsReached: reasons.filter((reason) => reason.reachedRecords > 0).length,
+    signalsRead: signals.filter((signal) => signal.read).length,
+    strategiesExercised: strategies.length,
+  };
+}
+
+function ruleCode(rule: ProposedRule): string {
+  const when = rule.when;
+  if ("all" in when) {
+    return when.all.map((condition) =>
+      `${condition.signal} ${condition.op} ${condition.value}`,
+    ).join(" and ");
+  }
+  return `${when.signal} ${when.op} ${when.value}`;
+}
+
+type ProposedRule = RuleSet["rules"][number];
+
+// ---------------------------------------------------------------------------
 // Main adapter function
 // ---------------------------------------------------------------------------
 
 export function engineRunToLabRun(
   world: World<IgorStitch>,
-  report: RunReport<IgorStitch>,
-  ruleSet: import("@rip/core").RuleSet,
+  baseline: ArenaRound<IgorStitch>,
+  ruleSet: RuleSet,
   rules: RuleView[],
   seed: number,
   packId: string,
 ): LabRun {
+  const report = baseline.report;
   const totals: RunTotals = {
     applicants: report.totals.members,
     villagers: report.totals.villagers,
@@ -299,7 +386,7 @@ export function engineRunToLabRun(
     if (!monster || monster.kind !== "monster") continue;
 
     const shrinkResult = shrink(world, monster, ruleSet);
-    const pattern = detectPattern(monster.stitches);
+    const pattern = detectPattern(monster.strategyId);
 
     // Use monsterId index as numeric ID for the view
     const numericId = parseInt(monster.id.replace(/^m/, ""), 10);
@@ -364,29 +451,101 @@ export function engineRunToLabRun(
     },
   ];
 
-  const pricedFixes = priceFixes(world, report, ruleSet, proposedFixes, seed);
+  // Keep one counterexample through the whole demo path.
+  walkers.sort((a, b) => {
+    if (a.monsterId === 17) return -1;
+    if (b.monsterId === 17) return 1;
+    return a.stitchesAfter - b.stitchesAfter || a.monsterId - b.monsterId;
+  });
 
-  const fixes: Fix[] = pricedFixes.map((pf) => ({
-    id: pf.id as Fix["id"],
-    title: pf.label,
-    placement: "New rule, on top",
-    ruleCode: pf.ruleCode,
-    monstersWalk: pf.monstersWalk,
-    villagersRejectedDelta: pf.villagersRejectedDelta,
-    villagersReviewDelta: pf.villagersReviewDelta,
-    note: fixNote(pf.id, pf.villagersRejectedDelta, pf.villagersReviewDelta, pf.monstersWalk),
-  }));
+  // Evaluate three Wards against the exact baseline Night Watch.
+  const defenseEvaluations = evaluateDefenses(
+    world,
+    baseline,
+    ruleSet,
+    proposedFixes,
+  );
+
+  const fixes: Fix[] = defenseEvaluations.map((evaluation) => {
+    const objectives = evaluation.objectives;
+    const rejectedDelta = objectives.villagersRejected - report.byOutcome.reject.villagers;
+    const reviewDelta = objectives.villagersReview - report.byOutcome.review.villagers;
+    return {
+      id: evaluation.defense.id as Fix["id"],
+      title: evaluation.defense.label,
+      placement: "New rule, on top",
+      ruleCode: ruleCode(evaluation.defense.rule),
+      monstersWalk: objectives.residualWalkers,
+      villagersRejectedDelta: rejectedDelta,
+      villagersReviewDelta: reviewDelta,
+      note: fixNote(
+        evaluation.defense.id,
+        rejectedDelta,
+        reviewDelta,
+        objectives.residualWalkers,
+      ),
+      onParetoFrontier: evaluation.onParetoFrontier,
+      complete: objectives.residualWalkers === 0,
+      dominatedBy: [...evaluation.dominatedBy],
+      conditionCount: objectives.conditionCount,
+      newSignalCount: objectives.newSignalCount,
+      nightWatch: toNightWatch(evaluation.round),
+    };
+  });
 
   return {
     seed,
     packId,
     totals,
+    baselineWatch: toNightWatch(baseline),
+    coverage: toCoverage(baseline, rules),
     marks,
     hits,
     walkers,
     autopsies,
     fixes,
     crypt: cryptEntries,
+  };
+}
+
+export type IgorLabBuildResult =
+  | { ok: true; run: LabRun }
+  | { ok: false; errors: string[] };
+
+/** Validate a rules boundary, run the arena and adapt it for the screens. */
+export function buildIgorLabRun(
+  rulesInput: unknown,
+  ruleViews: RuleView[],
+  seed: number,
+  packId: string,
+): IgorLabBuildResult {
+  const parsed = parseRules(rulesInput, IGOR_SCHEMA);
+  if (!parsed.ok) {
+    return {
+      ok: false,
+      errors: parsed.errors.map((error) => {
+        const position = error.ruleIndex === null ? "Rules file" : `Rule ${error.ruleIndex + 1}`;
+        return `${position}: ${error.message}`;
+      }),
+    };
+  }
+
+  const world = makeIgorWorld(seed, 880, 120);
+  const baseline = runArenaRound(
+    world,
+    rulePolicy(parsed.ruleSet, packId),
+    seed,
+  );
+  return {
+    ok: true,
+    run: engineRunToLabRun(
+      world,
+      baseline,
+      parsed.ruleSet,
+      ruleViews,
+      seed,
+      packId,
+    ),
   };
 }
 

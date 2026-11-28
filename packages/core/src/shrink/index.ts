@@ -3,9 +3,9 @@
 // If the monster still walks (all records approved AND harmDone), drop it.
 // Repeat until one full pass finds nothing to remove.
 
-import { evaluate } from "../rules/evaluate";
-import { signalsRead } from "../rules/evaluate";
-import type { RuleSet } from "../rules/types";
+import { rulePolicy } from "../policy/rule-policy";
+import type { DecisionPolicy } from "../policy/types";
+import type { Outcome, RuleSet, Signals } from "../rules/types";
 import type { World, Monster } from "../world/types";
 
 export interface ShrinkResult<S> {
@@ -14,31 +14,45 @@ export interface ShrinkResult<S> {
   /** How many stitches were removed. */
   readonly removedCount: number;
   /**
-   * Signals changed by remaining stitches that no rule reads.
-   * These are the blind spots: they would reveal the monster but no rule checks them.
+   * Signals changed by remaining stitches that no policy reason reads.
    * Sorted, no duplicates.
    */
   readonly blindSpot: readonly string[];
 }
 
-function monsterWalks<S>(
-  world: World<S>,
-  ruleSet: RuleSet,
-  stitches: readonly S[],
+function policyApprovesAll(
+  policy: DecisionPolicy,
+  records: readonly Signals[],
 ): boolean {
-  const records = world.records(stitches);
-  if (!world.harmDone(records)) return false;
-  for (const rec of records) {
-    const verdict = evaluate(ruleSet, rec);
+  const previousOutcomes: Outcome[] = [];
+  for (let recordIndex = 0; recordIndex < records.length; recordIndex++) {
+    const verdict = policy.evaluate(records[recordIndex]!, {
+      recordIndex,
+      previousOutcomes: previousOutcomes.slice(),
+    });
+    previousOutcomes.push(verdict.outcome);
     if (verdict.outcome !== "approve") return false;
   }
   return true;
 }
 
-export function shrink<S>(
+function monsterWalks<S>(
+  world: World<S>,
+  policy: DecisionPolicy,
+  stitches: readonly S[],
+): boolean {
+  const records = world.records(stitches);
+  return world.harmDone(records) && policyApprovesAll(policy, records);
+}
+
+/**
+ * Shrink a walking monster against any deterministic policy. The result is
+ * locally smallest: removing any one remaining stitch stops the walk.
+ */
+export function shrinkPolicy<S>(
   world: World<S>,
   monster: Monster<S>,
-  ruleSet: RuleSet,
+  policy: DecisionPolicy,
 ): ShrinkResult<S> {
   let current: readonly S[] = monster.stitches.slice();
   const originalCount = current.length;
@@ -48,22 +62,19 @@ export function shrink<S>(
     changed = false;
     for (let i = 0; i < current.length; i++) {
       const candidate = [...current.slice(0, i), ...current.slice(i + 1)];
-      if (monsterWalks(world, ruleSet, candidate)) {
+      if (monsterWalks(world, policy, candidate)) {
         current = candidate;
         changed = true;
-        break; // restart scan from the beginning with updated list
+        break;
       }
     }
   }
 
-  // Compute blind spot: signals changed by remaining stitches that no rule reads.
-  const read = new Set(signalsRead(ruleSet));
+  const read = new Set(policy.readSignals);
   const blindSet = new Set<string>();
   for (const stitch of current) {
-    for (const sig of world.signalsChanged(stitch)) {
-      if (!read.has(sig)) {
-        blindSet.add(sig);
-      }
+    for (const signal of world.signalsChanged(stitch)) {
+      if (!read.has(signal)) blindSet.add(signal);
     }
   }
 
@@ -72,4 +83,13 @@ export function shrink<S>(
     removedCount: originalCount - current.length,
     blindSpot: [...blindSet].sort(),
   };
+}
+
+/** Compatibility wrapper for the current user-facing ordered RuleSet. */
+export function shrink<S>(
+  world: World<S>,
+  monster: Monster<S>,
+  ruleSet: RuleSet,
+): ShrinkResult<S> {
+  return shrinkPolicy(world, monster, rulePolicy(ruleSet));
 }

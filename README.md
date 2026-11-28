@@ -2,23 +2,23 @@
 
 Find the smallest monster that walks past your rules, before the fraudsters do.
 
-RIP is one engine that attacks a rule set with generated monsters, shrinks any monster that gets through to its smallest form, prices each fix in honest users blocked, and keeps caught monsters as regression tests. Two apps run on it:
+RIP is a deterministic attacker-versus-defender arena for decision policies. Synthetic worlds raise harmful counterexamples, the engine shrinks each walker to the smallest found by the search, candidate Wards are ranked by residual attacks and villager cost, and a second Night Watch re-runs the same haunting. Two apps run on one skeleton:
 
-- **Igor** attacks sign-up rules with fake identities stitched from borrowed and invented parts.
-- **Salt Circle** attacks AI-agent guardrails with sequences of agent actions.
+- **Stitch Lab** (`apps/igor`) attacks sign-up policies with identities stitched from borrowed and invented parts.
+- **Ward Circle** (`apps/salt-circle`) attacks AI-agent guardrails with stateful action sequences.
 
 Kiroween 2026, category Skeleton Crew. The plan of record is the deck in [docs/](docs/).
 
-All data is synthetic. Igor's people live in Vesper, a fictional country, and the signals are a generic model, not any vendor's data.
+All data is synthetic. Stitch Lab's people live in Vesper, a fictional country, and the signals are a generic model, not any vendor's data.
 
-**Status:** the engine (`packages/core`), both worlds and the CLI report run, with 105 passing tests. With seed 1818 and the starter pack, 46 of 120 monsters walk, every walker shrinks to 2 stitches, and 0.6% of villagers are rejected. Still to come: the crypt format and the CLI's exit 1 when a crypt monster walks, and a check that every screen shows engine output instead of the sample.
+**Status:** the arena engine, both worlds, both Halloween apps and the CLI report run, with 145 passing tests and all workspace typechecks green. With seed 1818, Stitch Lab catches 75 of 120 monsters; all 45 walkers shrink to 2 stitches; 5 of 880 villagers are rejected (0.6%). Ward B leaves zero residual walkers in the second Night Watch while rejecting 4 villagers and reviewing 125. Ward Circle finds the four-$499 split-refund counterexample and prices cumulative defenses against legitimate tasks. The Crypt screen is explicitly a preview: persistent crypt replay and CLI exit 1 remain R6 work.
 
 **Technical depth:** [docs/technical-depth.md](docs/technical-depth.md) covers the method (property-based testing and delta debugging), how each app maps to NIST SP 800-63A-4 and the OWASP Top 10 for LLM Applications, measured fix prices, and the limits.
 
 ## How it is built
 
 ```
-packages/core     the skeleton: rule engine, World interface, seeded runs, shrink, fix pricing
+packages/core     the skeleton: DecisionPolicy, World, Night Watch, coverage, shrink, Wards and Pareto frontier
 packages/cli      rip CLI: runs a world against a rules file, writes reports/latest.md
 apps/igor         world/ (identities in Vesper) and src/ (React screens)
 apps/salt-circle  world/ (agent tasks)          and src/ (React screens)
@@ -43,17 +43,23 @@ A third app on the skeleton is one folder that implements `World<S>` from `packa
 Then call core:
 
 ```ts
-import { parseRules, runWorld, shrink, priceFixes, formatReport } from "@rip/core";
+import {
+  evaluateDefenses, formatArenaTrace, makeArenaTrace,
+  parseRules, rulePolicy, runArenaRound, shrinkPolicy,
+} from "@rip/core";
 
-const parsed = parseRules(rulesJson, world.schema);   // errors, never a partial rule set
-if (!parsed.ok) throw new Error(parsed.errors.map((e) => e.message).join("\n"));
-const report = runWorld(world, parsed.ruleSet, seed);  // verdicts, walkers, rule hits
-const smallest = shrink(world, monster, parsed.ruleSet); // stitches left, blind spot
-const prices = priceFixes(world, report, parsed.ruleSet, fixes, seed);
-console.log(formatReport(report));                     // same seed, same Markdown
+const parsed = parseRules(rulesJson, world.schema);
+if (!parsed.ok) throw new Error(parsed.errors.map((error) => error.message).join("\n"));
+const policy = rulePolicy(parsed.ruleSet, "my-policy");
+const baseline = runArenaRound(world, policy, seed);
+const counterexample = shrinkPolicy(world, monster, policy);
+const wards = evaluateDefenses(world, baseline, parsed.ruleSet, proposedWards);
+const selected = wards.find((ward) => ward.defense.id === selectedWardId);
+const trace = makeArenaTrace(baseline, selected?.round);
+console.log(formatArenaTrace(trace, wards));
 ```
 
-Igor (one record per applicant) and Salt Circle (one record per agent action, with a running total) show the two shapes a member can take. A promo-abuse or seller-onboarding world would follow the same pattern.
+Stitch Lab (one record per applicant) and Ward Circle (one record per agent action, with a running total) show the two shapes a member can take. A promo-abuse or seller-onboarding world would follow the same pattern.
 
 ## Run it
 
@@ -61,10 +67,10 @@ Needs Node 22 or newer.
 
 ```bash
 npm install
-npm run dev:igor          # Igor, with reload
-npm run dev:salt-circle   # Salt Circle, with reload
+npm run dev:igor          # Stitch Lab, with reload
+npm run dev:salt-circle   # Ward Circle, with reload
 npx vitest run            # every example and property test, once
-npm run report            # Igor world vs rules/starter-fintech.json, writes reports/latest.md
+npm run report            # Stitch Lab world vs rules/starter-fintech.json, writes reports/latest.md
 ```
 
 The whole site as it is hosted, with the front door at `/` and the apps at `/igor/` and `/salt-circle/`:
@@ -106,18 +112,21 @@ The steering files, the rule-engine requirements and design, and the two hooks w
 
 ### Custom agents
 
-None yet. Doctor (invents monster patterns) and Inspector (proposes fixes) are planned.
-
+- **Monster Doctor** · `.kiro/agents/monster-doctor.md` · reviewed synthetic strategy coverage, determinism, harm predicates and shrink semantics. It found harmless Salt monsters labelled as attacks, an empty Igor monster that remained harmful and rings without a ring signal; all three were corrected and tested.
+- **Grave Warden** · `.kiro/agents/grave-warden.md` · reviewed separate villager prices, Pareto evidence and residual-walker labels. It found missing per-Ward report deltas and an overbroad `complete` label; both were corrected.
+- **Crypt Auditor** · `.kiro/agents/crypt-auditor.md` · independently reviewed requirement evidence and caught heuristic Autopsy reasons, misleading crypt enforcement claims, weak shrink generation and stale documentation. Its validation commands were blocked by PowerShell execution policy, so only its source findings are credited; the parent session ran validation with `.cmd` shims.
+- **Review record** · [docs/agent-review.md](docs/agent-review.md) records accepted corrections and deferred findings. Full outputs remain in the Kiro session export.
 - **Built-in sub-agent** · Kiro delegated one multi-module job to its general task sub-agent in a fresh context: shrink, fix pricing, the Igor and Salt Circle worlds, the CLI and the two adapters.
 
 ### Agent hooks
 
 - **Lab report on rules save** · `.kiro/hooks/lab-report-on-rules-save.json` · when Kiro saves a rule pack in `rules/`, runs the CLI and rewrites `reports/latest.md`. *Still off: it waits for the crypt and the CLI's exit code.*
-- **Property tests after each task** · `.kiro/hooks/property-tests-after-task.json` · after every spec task, runs the property tests and tells the agent if one fails. *Has not fired yet: the engine was built from chat, not from spec tasks.*
+- **Property tests after each task** · `.kiro/hooks/property-tests-after-task.json` · intended to run property tests after a spec task. It did not visibly fire for the adversarial-arena execution path, so every validation is credited to explicit Kiro terminal commands rather than the hook.
 
 ### Spec-driven development
 
 - **rule-engine** (R3) · `.kiro/specs/rule-engine/` · requirements in EARS and a design with six correctness properties. Kiro wrote `packages/core/src/rules` to that design in chat, with one property test per design property. *`tasks.md` was not generated: the spec was used as the brief, not run through the task list.*
+- **adversarial-arena** (R2, R4, R5, R7) · `.kiro/specs/adversarial-arena/` · requirements, reviewed design and ten implementation tasks for DecisionPolicy, Night Watches, coverage, Wards, Pareto evidence and both Halloween arenas. Tasks 1–9 were implemented in order with tests after each task; the PostTaskExec hook did not visibly fire, so validation is credited to explicit Kiro terminal runs rather than the hook.
 
 The prompt that starts each spec in Kiro is kept in [docs/kiro-prompts.md](docs/kiro-prompts.md), with the order the specs run in.
 
@@ -135,7 +144,9 @@ None yet. P1: the tools `run_lab` and `explain_monster`, callable from Kiro chat
 ### Property-based testing
 
 - **Rule-engine properties, test design** · fast-check generated signal names from regular expressions, which was slow enough that 15 property tests timed out. Fix: generators draw from fixed name pools. The suite went from over six minutes to about one second, with the same properties.
-- **Igor world, caught by acceptance, not by a property** · the first world's tests passed, but the CLI report showed 120 of 120 monsters walking, and shrinking could cut a monster down to nothing because a missing stitch fell back to a clean value. Fix: defined values for missing stitches, harm only while the registry does not match, and careless monsters. A new test checks the demo line in `product.md`: monster #17 shrinks to two stitches, each cut gets it caught, and the blind spot is `registry`.
+- **Igor world, caught by acceptance, not by a property** · the first world's tests passed, but the CLI report showed 120 of 120 monsters walking, and shrinking could cut a monster down to nothing because a missing stitch fell back to a clean value. Fix: defined values for missing stitches, causal harm, and careless monsters. A test checks the demo line in `product.md`: monster #17 shrinks to two stitches, each cut gets it caught, and the blind spot is `registry`.
+- **Defense replay property** · the first replay assertion compared `DecisionPolicy` function references and fast-check shrank the failure to seed 1 with an empty RuleSet. Fix: compare all serializable defense evidence byte-for-byte, while separately snapshotting world schema, members, baseline rules, round and defense input.
+- **Custom-agent findings turned into properties** · Monster Doctor found harmless Salt monsters labelled `split-refund`, empty Igor harm and rings without ring signals. The generators were corrected and requirement-specific tests were added. See [docs/agent-review.md](docs/agent-review.md).
 
 ### Kiro powers
 

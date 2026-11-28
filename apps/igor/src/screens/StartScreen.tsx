@@ -11,7 +11,7 @@ import { useLab, type RuleSource } from "../lab/lab-state";
 import { loadRulesFile } from "../lab/load-rules";
 import { go } from "../lab/route";
 import { starterDrafts, toRulesFile } from "../lab/rule-builder";
-import { rulePacks } from "../lab/sample-run";
+import { rulePacks, starterFintech } from "../lab/sample-run";
 import { saveFile } from "../lab/save-file";
 
 const SOURCES: { id: RuleSource; label: string }[] = [
@@ -46,16 +46,17 @@ export function StartScreen() {
 
   function raise() {
     if (!canRun) return;
-    lab.raise();
-    go({ screen: "lab" });
+    if (lab.raise()) go({ screen: "lab" });
   }
 
   function tryStarter() {
     lab.setSource("pack");
     lab.setPackId(rulePacks[0]?.id ?? "starter-fintech");
     if (!seedValid) lab.setSeed("1818");
-    lab.raise();
-    go({ screen: "lab" });
+    const starter = rulePacks[0] ?? starterFintech;
+    if (lab.raise({ rules: starter.rules, packId: starter.id })) {
+      go({ screen: "lab" });
+    }
   }
 
   // Arrow keys move between the three tabs, as a tab list should.
@@ -75,13 +76,12 @@ export function StartScreen() {
       <main className="page">
         <section className="row" style={{ alignItems: "center", gap: 48 }}>
           <div className="main stack" style={{ gap: 18 }}>
-            <p className="kicker">Igor · a test lab for sign-up rules</p>
+            <p className="kicker">Stitch Lab · an adversarial arena for identity policies</p>
             <h1 className="title" style={{ fontSize: "clamp(38px, 5.4vw, 56px)" }}>
               Find the smallest fake that walks past your sign-up rules.
             </h1>
             <p className="lede">
-              Bring the rules your sign-up form uses. Igor sends 1,000 made-up applicants through them, most honest and some
-              fake, then shows you which fakes got in, the few parts that let them in, and what it costs to stop them.
+              Bring the policy your sign-up form uses. Stitch Lab raises 1,000 synthetic applicants, then begins a Night Watch: one reproducible attacker-versus-defender round. It shows which monsters walked, the few stitches they needed, and what each defense costs villagers.
             </p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 4 }}>
               <button type="button" className="btn btn-ember" onClick={tryStarter}>
@@ -101,7 +101,7 @@ export function StartScreen() {
               </a>
             </div>
           </div>
-          <figure className="side" style={{ margin: 0, display: "flex", justifyContent: "center" }}>
+          <figure className="side haunted-hero" style={{ margin: 0, display: "flex", justifyContent: "center" }}>
             <HeroTombstone />
           </figure>
         </section>
@@ -118,26 +118,23 @@ export function StartScreen() {
             </li>
             <li>
               <span className="how-n">2</span>
-              <strong>Raise the monsters</strong>
+              <strong>Begin the Night Watch</strong>
               <p>
-                1,000 applicants try to sign up: honest <Term word="villager">villagers</Term> and fake{" "}
-                <Term word="monster">monsters</Term>. You see which monsters <Term word="walk">walk</Term> in.
+                Raise 1,000 synthetic applicants and run one reproducible attacker-versus-defender round. You see which monsters <Term word="walk">walk</Term> through the policy.
               </p>
             </li>
             <li>
               <span className="how-n">3</span>
-              <strong>Shrink the one that got in</strong>
+              <strong>Perform the autopsy</strong>
               <p>
-                Igor cuts away fake parts, called <Term word="stitch">stitches</Term>, until only the ones it needs are left.
-                That shows your <Term word="blind spot" />.
+                An autopsy shrinks one counterexample: Stitch Lab cuts fake <Term word="stitch">stitches</Term> until one more cut stops the walk. That reveals the <Term word="blind spot" />.
               </p>
             </li>
             <li>
               <span className="how-n">4</span>
-              <strong>Price the fix</strong>
+              <strong>Cast a ward, then keep it buried</strong>
               <p>
-                Compare fixes by how many honest people each one turns away, then bury the monsters in the{" "}
-                <Term word="crypt" /> as tests.
+                A ward is a candidate policy defense. Compare its security gain with villagers rejected or reviewed, re-run the Night Watch, then keep caught monsters in the <Term word="crypt" /> as tests.
               </p>
             </li>
           </ol>
@@ -302,6 +299,12 @@ export function StartScreen() {
                 </div>
               )}
             </div>
+          )}
+
+          {lab.runError && (
+            <p role="alert" className="notice">
+              <strong>Night Watch did not start.</strong> {lab.runError}
+            </p>
           )}
 
           <label style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, fontSize: 14, color: "var(--ink-2)" }}>

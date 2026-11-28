@@ -3,9 +3,8 @@
 
 import { describe, expect, it } from "vitest";
 import { parseRules } from "../rules/parse";
-import { signalsRead } from "../rules/evaluate";
 import { formatReport, runWorld } from "./index";
-import { makeTestWorld, TEST_SCHEMA, HARM_LINE } from "./test-world";
+import { makeTestWorld, TEST_SCHEMA } from "./test-world";
 
 // A small rule set for the test world.
 const rulesInput = {
@@ -48,6 +47,9 @@ describe("makeTestWorld", () => {
     // Compare member ids and record values
     expect(w1.members.map((m) => m.id)).toEqual(w2.members.map((m) => m.id));
     expect(w1.members.map((m) => m.records)).toEqual(w2.members.map((m) => m.records));
+    expect(
+      w1.members.map((m) => m.kind === "monster" ? m.strategyId : null),
+    ).toEqual(w2.members.map((m) => m.kind === "monster" ? m.strategyId : null));
   });
 
   it("different seeds give different worlds", () => {
@@ -66,6 +68,17 @@ describe("makeTestWorld", () => {
       const rebuilt = world.records(member.stitches);
       expect(rebuilt).toEqual(member.records);
     }
+  });
+
+  it("labels monsters with neutral single-record or multi-record strategies", () => {
+    const world = makeTestWorld(123, 0, 40);
+    const strategies = new Set(
+      world.members
+        .filter((m) => m.kind === "monster")
+        .map((m) => m.strategyId),
+    );
+    expect(strategies).toEqual(new Set(["single-record", "multi-record"]));
+    expect("strategyId" in TEST_SCHEMA).toBe(false);
   });
 
   it("includes multi-record monsters (at least some have 2 records)", () => {

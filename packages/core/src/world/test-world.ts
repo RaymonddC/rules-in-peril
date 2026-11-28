@@ -6,7 +6,8 @@
 // Signals: score (number), flagged (boolean), zone (enum: local | remote)
 // Harm definition: monster's total score across all its records >= HARM_LINE
 
-import type { Member, Monster, SignalSchema, Signals, Villager, World } from "./types";
+import type { Member, Monster, Villager, World } from "./types";
+import type { SignalSchema, Signals } from "../rules/types";
 import { makePrng, pick, randInt } from "./generate";
 
 export const TEST_SCHEMA: SignalSchema = {
@@ -17,7 +18,7 @@ export const TEST_SCHEMA: SignalSchema = {
 
 export const HARM_LINE = 100; // monster's total score across records must be >= this to walk
 
-// A stitch is one part of a monster's identity.
+// A stitch is one part of a generated scenario.
 export type TestStitch =
   | { part: "highScore"; value: number }     // contributes score
   | { part: "cleanFlag" }                    // contributes flagged: false
@@ -93,6 +94,7 @@ export function makeTestWorld(
     const monster: Monster<TestStitch> = {
       id: `m${i}`,
       kind: "monster",
+      strategyId: multiRecord ? "multi-record" : "single-record",
       stitches,
       records,
     };

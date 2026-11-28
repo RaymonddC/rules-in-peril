@@ -68,18 +68,12 @@ export function LabScreen() {
     <>
       <Header step={2} />
       <main className="page">
-        {lab.isSampleStandIn && (
-          <p className="notice" role="status">
-            The engine isn’t wired in yet, so this shows the sample run: seed 1818 with the starter fintech pack.
-          </p>
-        )}
-
         <section className="stack" style={{ gap: 14 }}>
-          <p className="kicker">Step 2 · Attack</p>
+          <p className="kicker">Night Watch 1 · Baseline policy</p>
           <h1 className="title" aria-live="polite">
             {done ? (
               <>
-                <span style={{ color: "var(--ember-strong)" }}>{t.walked} monsters</span> walked in.
+                <span style={{ color: "var(--ember-strong)" }}>{t.walked} monsters</span> walked through the defender.
               </>
             ) : (
               <>Sending applicants through your rules…</>
@@ -87,7 +81,7 @@ export function LabScreen() {
           </h1>
           {done ? (
             <p className="lede">
-              Of {t.monsters} fake applicants, {t.walked} were approved by your {run.hits.length} rules. Along the way,{" "}
+              This Night Watch is one reproducible attacker-versus-defender round. Of {t.monsters} synthetic attackers, {t.walked} were approved by your {run.hits.length}-rule policy. Along the way,{" "}
               {t.villagersRejected} honest people were turned away and {t.villagersReview} were held for review.
             </p>
           ) : (
@@ -144,6 +138,82 @@ export function LabScreen() {
             <span className="foot">honest people held for a human</span>
           </div>
         </section>
+
+        {done && (
+          <section aria-labelledby="coverage-title" className="card stack" style={{ gap: 18 }}>
+            <div className="section-head">
+              <div className="stack" style={{ gap: 4 }}>
+                <h2 id="coverage-title">What this Night Watch exercised</h2>
+                <p className="hint">
+                  Coverage shows what ran. It does not prove the policy safe or the attack space complete.
+                </p>
+              </div>
+              <span className="pill pill-review mono">{run.baselineWatch.policyVersion}</span>
+            </div>
+
+            <div className="grid-3" aria-label="Coverage summary">
+              <div className="coverage-stat">
+                <strong>{run.coverage.reasonsReached}/{run.coverage.reasons.length}</strong>
+                <span>policy reasons reached</span>
+              </div>
+              <div className="coverage-stat">
+                <strong>{run.coverage.signalsRead}/{run.coverage.signals.length}</strong>
+                <span>signals read</span>
+              </div>
+              <div className="coverage-stat">
+                <strong>{run.coverage.strategiesExercised}</strong>
+                <span>attack strategies exercised</span>
+              </div>
+            </div>
+
+            <details>
+              <summary>See the coverage evidence</summary>
+              <div className="coverage-columns">
+                <div>
+                  <h3>Policy reasons</h3>
+                  <table className="coverage-table">
+                    <thead><tr><th>Reason</th><th>Reached</th><th>Fired</th></tr></thead>
+                    <tbody>
+                      {run.coverage.reasons.map((reason) => (
+                        <tr key={reason.reasonId}>
+                          <td>{reason.label}</td>
+                          <td className="tabular">{reason.reachedRecords}</td>
+                          <td className="tabular">{reason.firedRecords}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div>
+                  <h3>Signals</h3>
+                  <ul className="coverage-signals">
+                    {run.coverage.signals.map((signal) => (
+                      <li key={signal.signal} data-read={signal.read}>
+                        <span className="mono">{signal.signal}</span>
+                        <strong>{signal.read ? "read" : "unread"}</strong>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <h3>Attack strategies</h3>
+                  <table className="coverage-table">
+                    <thead><tr><th>Strategy</th><th>Caught</th><th>Walked</th></tr></thead>
+                    <tbody>
+                      {run.coverage.strategies.map((strategy) => (
+                        <tr key={strategy.strategyId}>
+                          <td>{strategy.label}</td>
+                          <td className="tabular">{strategy.caught}/{strategy.generated}</td>
+                          <td className="tabular">{strategy.walked}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </details>
+          </section>
+        )}
 
         <section aria-labelledby="world" className="card stack" style={{ gap: 14 }}>
           <div className="section-head">
