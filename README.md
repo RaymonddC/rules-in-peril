@@ -11,7 +11,7 @@ Kiroween 2026, category Skeleton Crew. The plan of record is the deck in [docs/]
 
 All data is synthetic. Stitch Lab's people live in Vesper, a fictional country, and the signals are a generic model, not any vendor's data.
 
-**Status:** the arena engine, both worlds, both Halloween apps and the CLI report run, with 145 passing tests and all workspace typechecks green. With seed 1818, Stitch Lab catches 75 of 120 monsters; all 45 walkers shrink to 2 stitches; 5 of 880 villagers are rejected (0.6%). Ward B leaves zero residual walkers in the second Night Watch while rejecting 4 villagers and reviewing 125. Ward Circle finds the four-$499 split-refund counterexample and prices cumulative defenses against legitimate tasks. The Crypt screen is explicitly a preview: persistent crypt replay and CLI exit 1 remain R6 work.
+**Status:** the arena engine, both worlds, both Halloween apps and the CLI report run, with 147 passing tests and all workspace typechecks green. With seed 1818, Stitch Lab catches 75 of 120 monsters; all 45 walkers shrink to 2 stitches; 5 of 880 villagers are rejected (0.6%). Ward B leaves zero residual walkers in the second Night Watch while rejecting 4 villagers and reviewing 125. Ward Circle finds the four-$499 split-refund counterexample and prices cumulative defenses against legitimate tasks. The Crypt screen is explicitly a preview: persistent crypt replay and CLI exit 1 remain R6 work.
 
 **Technical depth:** [docs/technical-depth.md](docs/technical-depth.md) covers the method (property-based testing and delta debugging), how each app maps to NIST SP 800-63A-4 and the OWASP Top 10 for LLM Applications, measured fix prices, and the limits.
 
@@ -104,11 +104,11 @@ If any of the four is missing, the workflow publishes nothing and still passes.
 
 The headings follow the write-up questions in the Kiroween rules. Each spec, hook and agent gets one line, added in the same change as the thing itself.
 
-The steering files, the rule-engine requirements and design, and the two hooks were drafted outside Kiro and committed for Kiro to work from. The screens in `apps/`, the front door and the hosting files were also built outside Kiro. The engine (`packages/core`), the two worlds, the CLI and the screen adapters were written by Kiro.
+The steering files, the rule-engine requirements and design, and the two hooks were drafted outside Kiro and committed for Kiro to work from. The screens in `apps/`, the front door and the hosting files were also built outside Kiro. The engine (`packages/core`), the two worlds, the CLI and the screen adapters were written by Kiro: the rule engine from the rule-engine spec's task list, the rest from agent chat. Joining the two was done outside Kiro and changed no engine code, only the dependency versions.
 
 ### Kiro IDE, CLI, Web, Crew
 
-- **Kiro IDE** · agent chat wrote the engine, the worlds, the CLI and the adapters, and ran the tests and builds from the IDE terminal.
+- **Kiro IDE** · spec tasks wrote the rule engine. Agent chat wrote the rest of the engine, the worlds, the CLI and the adapters, and ran the tests and builds from the IDE terminal.
 
 ### Custom agents
 
@@ -121,11 +121,11 @@ The steering files, the rule-engine requirements and design, and the two hooks w
 ### Agent hooks
 
 - **Lab report on rules save** · `.kiro/hooks/lab-report-on-rules-save.json` · when Kiro saves a rule pack in `rules/`, runs the CLI and rewrites `reports/latest.md`. *Still off: it waits for the crypt and the CLI's exit code.*
-- **Property tests after each task** · `.kiro/hooks/property-tests-after-task.json` · intended to run property tests after a spec task. It did not visibly fire for the adversarial-arena execution path, so every validation is credited to explicit Kiro terminal commands rather than the hook.
+- **Property tests after each task** · `.kiro/hooks/property-tests-after-task.json` · intended to run property tests after a spec task. It was switched on while the rule-engine spec ran its 20 tasks, with no record of whether it fired there. It did not visibly fire for the adversarial-arena execution path, so every validation is credited to explicit Kiro terminal commands rather than the hook.
 
 ### Spec-driven development
 
-- **rule-engine** (R3) · `.kiro/specs/rule-engine/` · requirements in EARS and a design with six correctness properties. Kiro wrote `packages/core/src/rules` to that design in chat, with one property test per design property. *`tasks.md` was not generated: the spec was used as the brief, not run through the task list.*
+- **rule-engine** (R3) · `.kiro/specs/rule-engine/` · requirements in EARS and a design with six correctness properties. Kiro wrote the task list and ran all 20 tasks: 14 that built `packages/core/src/rules` and 6 that fixed what a code review found. Its 31 example tests and 14 property tests pass. A second rule engine, written in chat to the same design while the spec ran, was replaced by this one. Nothing built on the chat version had to change.
 - **adversarial-arena** (R2, R4, R5, R7) · `.kiro/specs/adversarial-arena/` · requirements, reviewed design and ten implementation tasks for DecisionPolicy, Night Watches, coverage, Wards, Pareto evidence and both Halloween arenas. Tasks 1–9 were implemented in order with tests after each task; the PostTaskExec hook did not visibly fire, so validation is credited to explicit Kiro terminal runs rather than the hook.
 
 The prompt that starts each spec in Kiro is kept in [docs/kiro-prompts.md](docs/kiro-prompts.md), with the order the specs run in.
@@ -144,6 +144,7 @@ None yet. P1: the tools `run_lab` and `explain_monster`, callable from Kiro chat
 ### Property-based testing
 
 - **Rule-engine properties, test design** · fast-check generated signal names from regular expressions, which was slow enough that 15 property tests timed out. Fix: generators draw from fixed name pools. The suite went from over six minutes to about one second, with the same properties.
+- **Inherited names, caught by review, not by a property** · a rule could read `constructor` or `toString` as a signal and still get a verdict, because lookups followed the prototype chain. No property saw it: generated signal names never spell those words. Fix: own-property lookups, and the unknown-signal property now draws those names.
 - **Igor world, caught by acceptance, not by a property** · the first world's tests passed, but the CLI report showed 120 of 120 monsters walking, and shrinking could cut a monster down to nothing because a missing stitch fell back to a clean value. Fix: defined values for missing stitches, causal harm, and careless monsters. A test checks the demo line in `product.md`: monster #17 shrinks to two stitches, each cut gets it caught, and the blind spot is `registry`.
 - **Defense replay property** · the first replay assertion compared `DecisionPolicy` function references and fast-check shrank the failure to seed 1 with an empty RuleSet. Fix: compare all serializable defense evidence byte-for-byte, while separately snapshotting world schema, members, baseline rules, round and defense input.
 - **Custom-agent findings turned into properties** · Monster Doctor found harmless Salt monsters labelled `split-refund`, empty Igor harm and rings without ring signals. The generators were corrected and requirement-specific tests were added. See [docs/agent-review.md](docs/agent-review.md).
