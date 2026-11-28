@@ -187,6 +187,44 @@
         .lab:hover .go svg { transform: translateX(4px); }
       }
 
+      .monster-parade { margin: 44px 0 0; display: flex; flex-direction: column; gap: 16px; }
+      .monster-parade-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px; }
+      .monster-parade h2 { font-size: 26px; }
+      .monster-parade-head p { max-width: 600px; color: var(--ink-2); font-size: 14px; }
+      .creature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+      .creature {
+        position: relative;
+        min-height: 190px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 18px;
+        border-radius: 18px;
+        background: rgb(251 248 242 / 0.82);
+        border: 1px solid var(--line);
+        text-align: center;
+        transition: transform 180ms var(--ease-out), border-color 180ms ease, box-shadow 200ms ease;
+      }
+      .creature::after {
+        content: "";
+        position: absolute;
+        inset: auto -20% -45% 20%;
+        height: 100px;
+        border-radius: 50%;
+        background: rgb(139 123 176 / 0.10);
+        filter: blur(16px);
+      }
+      .creature svg { width: 82px; height: 82px; color: var(--ink); animation: creature-bob 4.8s ease-in-out infinite; animation-delay: var(--delay, 0s); }
+      .creature strong { font-family: var(--font-display); font-size: 17px; }
+      .creature span { position: relative; z-index: 1; font-size: 12px; color: var(--ink-3); }
+      @keyframes creature-bob { 50% { transform: translateY(-6px) rotate(1deg); } }
+      @media (hover: hover) and (pointer: fine) {
+        .creature:hover { transform: translateY(-4px); border-color: var(--ember); box-shadow: 0 18px 38px -30px rgb(30 27 36 / 0.8); }
+      }
+
       .engine { margin: 56px 0 24px; padding: 28px; border-radius: 24px; border: 1px dashed #c9bca6; display: flex; flex-direction: column; gap: 18px; }
       .engine h2 { font-size: 26px; }
       .engine p { color: var(--ink-2); max-width: 760px; }
@@ -236,9 +274,9 @@
 
       @media (prefers-reduced-motion: reduce) {
         .rise { animation: fade 200ms ease both; }
-        .part, .grain, .walker-dot, .moon, .fog, .ember-particle, .lab-art svg, .engine { animation: none; }
+        .part, .grain, .walker-dot, .moon, .fog, .ember-particle, .lab-art svg, .creature svg, .engine { animation: none; }
         .ember-particle { display: none; }
-        .lab, .go svg, .lab::before { transition: none; }
+        .lab, .go svg, .lab::before, .creature { transition: none; }
         .lab:active { transform: none; }
       }
       @keyframes fade { from { opacity: 0; } }
@@ -331,7 +369,54 @@
         </a>
       </section>
 
-      <section class="engine rise" style="--i: 6" aria-labelledby="engine-title">
+      <section class="monster-parade rise" style="--i: 6" aria-labelledby="roster-title">
+        <div class="monster-parade-head">
+          <div>
+            <p class="kicker">The Night Watch roster</p>
+            <h2 id="roster-title">Every haunting has a job</h2>
+          </div>
+          <p>These original creatures explain the architecture: the skeleton is the shared core, the stitched monster is a generated counterexample, the witch casts a Ward, and the mummy is an aged attack strategy.</p>
+        </div>
+        <div class="creature-grid">
+          <article class="creature">
+            <svg viewBox="0 0 90 90" aria-hidden="true">
+              <circle cx="45" cy="24" r="16" fill="#efe7d6" stroke="currentColor" stroke-width="2" />
+              <circle cx="39" cy="22" r="3" /><circle cx="51" cy="22" r="3" />
+              <path d="M41 31h8m-4 9v38M24 50h42M31 57h28M34 65h22M45 78 30 87m15-9 15 9" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+            </svg>
+            <strong>Skeleton</strong><span>One reusable policy-arena core</span>
+          </article>
+          <article class="creature">
+            <svg viewBox="0 0 90 90" aria-hidden="true" style="--delay:-1.1s">
+              <path d="M24 18h42v58H24z" fill="#6fa78f" stroke="currentColor" stroke-width="2" />
+              <path d="M29 18v-8m12 8V8m20 10v-8M16 42h8m42 0h8" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+              <circle cx="38" cy="39" r="4" /><circle cx="54" cy="39" r="4" />
+              <path d="M34 57h24m-18-7 12 14" stroke="currentColor" stroke-width="2.5" />
+            </svg>
+            <strong>Stitched monster</strong><span>Frankenstein-style generated counterexample</span>
+          </article>
+          <article class="creature">
+            <svg viewBox="0 0 90 90" aria-hidden="true" style="--delay:-2.2s">
+              <path d="M15 35h60L55 9H34z" fill="#8b7bb0" stroke="currentColor" stroke-width="2" />
+              <path d="M27 36h36v9H27z" fill="#e8762c" stroke="currentColor" stroke-width="2" />
+              <path d="M30 47q15 31 30 0" fill="#d6b08a" stroke="currentColor" stroke-width="2" />
+              <circle cx="40" cy="56" r="3" /><circle cx="52" cy="56" r="3" />
+              <path d="M40 69q6 4 12 0" stroke="currentColor" stroke-width="2" fill="none" />
+            </svg>
+            <strong>Witch</strong><span>Casts a measured policy Ward</span>
+          </article>
+          <article class="creature">
+            <svg viewBox="0 0 90 90" aria-hidden="true" style="--delay:-3.3s">
+              <path d="M28 8h34l8 16-6 58H26l-6-58z" fill="#ddd2bd" stroke="currentColor" stroke-width="2" />
+              <path d="m23 23 45 8-44 8 43 9-41 9 39 9" stroke="#a89b86" stroke-width="4" fill="none" />
+              <circle cx="39" cy="38" r="3" /><circle cx="54" cy="40" r="3" />
+            </svg>
+            <strong>Mummy</strong><span>Aged-then-bust-out strategy</span>
+          </article>
+        </div>
+      </section>
+
+      <section class="engine rise" style="--i: 7" aria-labelledby="engine-title">
         <h2 id="engine-title">One haunted skeleton, different monsters</h2>
         <p>
           Both arenas run on the same deterministic core. It knows no identity or agent terms: each app supplies a world,
@@ -378,7 +463,13 @@
         path.forEach(function (p, j) {
           el("circle", { class: "walker-dot", style: "--i:" + j, cx: p[0], cy: p[1], r: 5, fill: "var(--ember)" });
         });
-        el("rect", { x: 70, y: 74, width: 30, height: 22, rx: 6, fill: "#2e2a37", stroke: "#4a4552" });
+        el("circle", { cx: 85, cy: 73, r: 12, fill: "var(--salt)", stroke: "#6b6476", "stroke-width": 1.5 });
+        el("circle", { cx: 81, cy: 71, r: 2.2, fill: "#201d27" });
+        el("circle", { cx: 89, cy: 71, r: 2.2, fill: "#201d27" });
+        el("path", { d: "M85 85v31m-13-22h26m-20 5h14m-12 6h10m-5 11-11 12m11-12 11 12", stroke: "var(--salt)", "stroke-width": 3, "stroke-linecap": "round", fill: "none" });
+        var label = document.createElementNS(ns, "text");
+        label.setAttribute("x", 85); label.setAttribute("y", 145); label.setAttribute("text-anchor", "middle"); label.setAttribute("font-size", 8); label.setAttribute("fill", "var(--salt)");
+        label.textContent = "SKELETON AGENT"; svg.appendChild(label);
       })();
     </script>
   </body>

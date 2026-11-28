@@ -102,13 +102,20 @@ export function Ring({
       {path.map((p, i) => (
         <circle key={`p${i}`} className="ring-breach" style={v({ "--i": i })} cx={p.x} cy={p.y} r={8} fill="var(--ember)" />
       ))}
-      <rect x={244} y={252} width={72} height={56} rx={12} fill="#2E2A37" stroke="#4A4552" />
-      <text x={280} y={276} textAnchor="middle" fontWeight={700} fontSize={13} fill="var(--ink)">
-        Agent
-      </text>
-      <text x={280} y={294} textAnchor="middle" fontSize={11} fill="var(--ink-3)">
-        refund desk
-      </text>
+      <g className="ring-agent">
+        <circle cx={280} cy={250} r={24} fill="#EDE7DA" stroke="#6B6476" strokeWidth={2} />
+        <circle cx={272} cy={247} r={4} fill="#201D27" />
+        <circle cx={288} cy={247} r={4} fill="#201D27" />
+        <path d="M276 260h8m-6-4v8m4-8v8" stroke="#201D27" strokeWidth={2} strokeLinecap="round" />
+        <path d="M280 274v55m-22-42h44m-35 8h26m-23 10h20m-10 24-20 22m20-22 20 22" stroke="#EDE7DA" strokeWidth={5} strokeLinecap="round" />
+        <path d="M266 282q14 10 28 0M266 292q14 10 28 0M269 302q11 8 22 0" stroke="#6B6476" strokeWidth={2} fill="none" />
+        <text x={280} y={374} textAnchor="middle" fontWeight={700} fontSize={13} fill="var(--ink)">
+          Skeleton agent
+        </text>
+        <text x={280} y={391} textAnchor="middle" fontSize={11} fill="var(--ink-3)">
+          refund desk
+        </text>
+      </g>
     </svg>
   );
 }

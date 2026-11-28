@@ -1,6 +1,7 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import { Header } from "../components/Header";
-import { IconCheck, IconGhost } from "../components/Icons";
+import { IconCheck } from "../components/Icons";
+import { MonsterPortrait } from "../components/MonsterPortrait";
 import { NextStep } from "../components/NextStep";
 import { Term } from "../components/Term";
 import { useLab, useRun } from "../lab/lab-state";
@@ -261,7 +262,7 @@ export function LabScreen() {
                 {run.walkers.map((w, i) => (
                   <li key={w.monsterId} style={{ "--i": i } as CSSProperties}>
                     <a className="walker" href={href({ screen: "autopsy", monsterId: w.monsterId })}>
-                      <IconGhost />
+                      <MonsterPortrait pattern={w.pattern} />
                       <span className="who">
                         <strong>Monster #{w.monsterId}</strong>
                         <span className="hint">

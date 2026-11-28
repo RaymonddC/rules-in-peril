@@ -21,6 +21,17 @@
   50% { box-shadow: 0 0 28px rgb(232 118 44 / 0.38); }
 }
 
+@keyframes skeleton-idle {
+  0%, 90%, 100% { transform: translateY(0) rotate(0); }
+  93% { transform: translateY(-2px) rotate(-1deg); }
+  96% { transform: translateY(0) rotate(1deg); }
+}
+
+.ring-agent {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: skeleton-idle 5.5s ease-in-out infinite;
+}
 .ring {
   animation: ward-aura 5s ease-in-out infinite;
 }
@@ -323,6 +334,7 @@
   }
   body::before,
   .ring,
+  .ring-agent,
   .choice[aria-pressed="true"] {
     animation: none;
   }

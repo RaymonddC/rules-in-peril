@@ -461,7 +461,11 @@
   .stat,
   .coverage-stat,
   .core-card,
-  .night-result {
+  .night-result,
+  .monster-portrait {
     transition: none;
+  }
+  .walker:hover .monster-portrait {
+    transform: none;
   }
 }
