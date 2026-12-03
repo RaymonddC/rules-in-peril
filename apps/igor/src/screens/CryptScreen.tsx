@@ -4,8 +4,8 @@ import { IconDownload } from "../components/Icons";
 import { NextStep } from "../components/NextStep";
 import { Term } from "../components/Term";
 import { useLab, useRun } from "../lab/lab-state";
-import { href } from "../lab/route";
-import type { CryptEntry, LabRun } from "../lab/types";
+import { go, href } from "../lab/route";
+import type { LabRun } from "../lab/types";
 
 const SHOWN = 16;
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "0");
@@ -18,15 +18,6 @@ function save(name: string, text: string, type: string) {
   a.download = name;
   a.click();
   URL.revokeObjectURL(url);
-}
-
-// TODO(engine): the crypt format is set by the crypt-and-cli spec. This is a stand-in.
-function cryptJson(run: LabRun, fixRule: string) {
-  return JSON.stringify(
-    { note: "Sample crypt from the Igor screens. Not the crypt-and-cli format.", seed: run.seed, pack: run.packId, fix: fixRule, monsters: run.crypt },
-    null,
-    2,
-  );
 }
 
 function reportMd(run: LabRun, fixRule: string, villagersReview: number) {
@@ -46,7 +37,6 @@ function reportMd(run: LabRun, fixRule: string, villagersReview: number) {
 export function CryptScreen() {
   const run = useRun();
   const lab = useLab();
-  const [removed, setRemoved] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const fix = run.fixes.find((f) => f.id === lab.chosenFixId);
 
@@ -68,26 +58,20 @@ export function CryptScreen() {
     );
   }
 
-  // Visual preview only. Persistent crypt replay belongs to crypt-and-cli.
-  const rises = (monster: CryptEntry) => removed && monster.pattern === "Borrowed number";
-  const risen = run.crypt.filter(rises);
   const shown = showAll ? run.crypt : run.crypt.slice(0, SHOWN);
   const review = run.totals.villagersReview + fix.villagersReviewDelta;
+  const cryptByMonster = new Map(
+    fix.cryptFiles.map((file) => [Number(file.entry.monsterId.replace(/^m/, "")), file]),
+  );
+  const demoFile = fix.cryptFiles.find((file) => file.entry.monsterId === "m17") ?? fix.cryptFiles[0];
 
-  const cli = removed
-    ? [
-        "$ npm run report",
-        "  Current command: writes the deterministic Night Watch report.",
-        `  Preview only: removing Ward ${fix.id} would re-run ${run.crypt.length} retained counterexamples.`,
-        "  Crypt persistence and exit 1 on regression are not wired yet.",
-      ]
-    : [
-        "$ npm run report",
-        `  rules/${run.packId}.json + Ward ${fix.id} · seed ${run.seed}`,
-        `  Night Watch: ${fix.nightWatch.walked} monsters walk · ${fix.nightWatch.caught} caught`,
-        `  villagers: ${fix.nightWatch.villagersRejected} rejected · ${fix.nightWatch.villagersReview} in review`,
-        "  reports/latest.md written · crypt enforcement planned",
-      ];
+  const cli = [
+    "$ npm run report",
+    "  all committed rule packs · deterministic Night Watches",
+    "✓ crypt/stitch-lab-m17-registry-review.json · caught by review",
+    "✓ 1 crypt entry caught · 0 rose · exit 0",
+    "✓ reports/latest.md written",
+  ];
 
   return (
     <>
@@ -97,15 +81,12 @@ export function CryptScreen() {
           <div className="stack" style={{ flex: "999 1 520px", minWidth: 0 }}>
             <p className="kicker">The crypt</p>
             <h1 className="title" aria-live="polite">
-              {removed ? `${risen.length} tombstones rise in this preview.` : `${run.crypt.length} counterexamples staged for the crypt.`}
+              {fix.cryptFiles.length} caught counterexamples ready for review.
             </h1>
             <p className="lede">
-              This is an illustrative preview of the <Term word="crypt" /> regression flow. The current CLI writes the Night Watch report; persistent crypt replay and exit-on-regression are not implemented yet.
+              Every download below is a valid version-1 <Term word="crypt" /> entry built from measured engine evidence. Review it, commit it under <span className="mono">crypt/</span>, then <span className="mono">npm run report</span> enforces it with exit 1 if it rises.
             </p>
           </div>
-          <button type="button" className={removed ? "btn btn-night" : "btn btn-quiet"} aria-pressed={removed} onClick={() => setRemoved(!removed)}>
-            {removed ? `Put Ward ${fix.id} back` : `Try it: remove Ward ${fix.id}`}
-          </button>
         </section>
 
         <section className="card-night stack" aria-labelledby="crypt-watch" style={{ gap: 14 }}>
@@ -129,17 +110,23 @@ export function CryptScreen() {
 
         <section aria-label="Buried monsters" className="yard">
           <ul className="stones">
-            {shown.map((m, i) => {
-              const up = rises(m);
+            {shown.map((monster, index) => {
+              const file = cryptByMonster.get(monster.monsterId);
               return (
-                <li key={m.monsterId} style={{ "--i": i } as CSSProperties}>
-                  <div className="stone" data-risen={up}>
-                    <small>{up ? "RISEN" : "HERE LIES"}</small>
-                    <strong>#{m.monsterId}</strong>
-                    <span>{m.stitches} stitches</span>
-                  </div>
-                  <span className="stone-caption" data-risen={up}>
-                    {up ? "Walks again" : "Still caught"}
+                <li key={monster.monsterId} style={{ "--i": index } as CSSProperties}>
+                  <button
+                    type="button"
+                    className="stone"
+                    disabled={!file}
+                    aria-label={`Download crypt entry for monster ${monster.monsterId}`}
+                    onClick={() => file && save(file.fileName, JSON.stringify(file.entry, null, 2) + "\n", "application/json")}
+                  >
+                    <small>HERE LIES</small>
+                    <strong>#{monster.monsterId}</strong>
+                    <span>{monster.stitches} stitches</span>
+                  </button>
+                  <span className="stone-caption">
+                    {file ? "Download JSON" : "No committed Ward pack"}
                   </span>
                 </li>
               );
@@ -157,7 +144,7 @@ export function CryptScreen() {
         <section className="row" style={{ alignItems: "stretch" }}>
           <div className="main card-night stack" style={{ gap: 12 }}>
             <div className="section-head">
-              <h2 style={{ fontSize: 18 }}>Current CLI and planned crypt check</h2>
+              <h2 style={{ fontSize: 18 }}>Crypt enforcement in the CLI</h2>
               <button
                 type="button"
                 className="btn"
@@ -169,18 +156,23 @@ export function CryptScreen() {
             </div>
             <pre className="terminal">{cli.join("\n")}</pre>
             <p className="muted" style={{ fontSize: 13 }}>
-              The report command works today. The rule-save hook remains disabled, and the current GitHub Action deploys the static site; neither enforces the crypt yet.
+              The committed crypt is replayed on every report. A rising entry writes the complete report and exits 1. The rule-save hook is enabled after this enforcement is validated.
             </p>
           </div>
 
           <div className="side card stack" style={{ gap: 14 }}>
             <h2 style={{ fontSize: 18 }}>Take the crypt with you</h2>
             <p style={{ fontSize: 14, color: "var(--ink-2)" }}>
-              {run.crypt.length} monsters, the seed and the rules they were caught with.
+              {fix.cryptFiles.length} measured entries. Click a tombstone to download one, review it, then commit it under crypt/.
             </p>
-            <button type="button" className="btn btn-night" onClick={() => save("crypt.json", cryptJson(run, fix.ruleCode), "application/json")}>
+            <button
+              type="button"
+              className="btn btn-night"
+              disabled={!demoFile}
+              onClick={() => demoFile && save(demoFile.fileName, JSON.stringify(demoFile.entry, null, 2) + "\n", "application/json")}
+            >
               <IconDownload />
-              Download crypt.json
+              Download monster #17 JSON
             </button>
             <button type="button" className="btn btn-quiet" onClick={() => save("latest.md", reportMd(run, fix.ruleCode, review), "text/markdown")}>
               Download report.md
@@ -193,12 +185,10 @@ export function CryptScreen() {
       </main>
 
       <NextStep
-        label={removed ? "Preview the regression" : "Preview the crypt"}
-        action={{ text: removed ? `Put Ward ${fix.id} back` : `Remove Ward ${fix.id}`, onClick: () => setRemoved(!removed) }}
+        label="Crypt enforced"
+        action={{ text: "Start a new run", onClick: () => go({ screen: "start" }) }}
       >
-        {removed
-          ? `Visual preview: without Ward ${fix.id}, ${risen.length} borrowed-number tombstones rise. No CLI failure is produced yet.`
-          : `Remove Ward ${fix.id} to preview how retained counterexamples will expose a regression once crypt enforcement lands.`}
+        Download and review a measured entry, commit it under <span className="mono">crypt/</span>, then run <span className="mono">npm run report</span>.
       </NextStep>
     </>
   );

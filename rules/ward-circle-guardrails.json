@@ -1,0 +1,14 @@
+{
+  "rules": [
+    {
+      "id": "single-large-refund",
+      "when": {
+        "all": [
+          { "signal": "actionType", "op": "=", "value": "refund" },
+          { "signal": "amount", "op": ">", "value": 500 }
+        ]
+      },
+      "then": "reject"
+    }
+  ]
+}

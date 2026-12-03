@@ -1,4 +1,6 @@
-// What the Igor screens need to draw a run.
+import type { CryptEntryV1 } from "@rip/core";
+
+// What the Stitch Lab screens need to draw a run.
 //
 // These are view types, not engine types. Until packages/core and
 // apps/igor/world exist, the screens read sample-run.ts. When the engine
@@ -95,6 +97,11 @@ export interface Autopsy {
   blindSpot: { signal: string; value: string; body: string };
 }
 
+export interface CryptFileView {
+  fileName: string;
+  entry: CryptEntryV1;
+}
+
 export interface Fix {
   id: "A" | "B" | "C";
   title: string;
@@ -110,6 +117,7 @@ export interface Fix {
   conditionCount: number;
   newSignalCount: number;
   nightWatch: NightWatchView;
+  cryptFiles: CryptFileView[];
 }
 
 export interface ReasonCoverageView {

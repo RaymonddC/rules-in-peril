@@ -19,7 +19,7 @@ The adversarial-arena implementation was reviewed by three read-only Kiro worksp
 | Report omitted rejection/review deltas for Wards A and C. | Accepted | Every Ward row now shows total rejected/reviewed and both baseline deltas. |
 | `Frontier · complete` could be read as a broad safety claim. | Accepted | Reports and screens now say `zero residual walkers` for the measured Night Watch. Positive residuals remain `incomplete`. |
 | Igor deep links could show hand-written sample evidence as if measured. | Accepted | Routes that require evidence return to Start until a real Night Watch exists; `useRun` no longer falls back to `sampleRun`. |
-| The Crypt screen claimed active exit-1, hook and pull-request enforcement that do not exist. | Accepted | The screen now labels itself an illustrative preview, states what `npm run report` does today, and says crypt enforcement is planned. |
+| The Crypt screen claimed active exit-1, hook and pull-request enforcement that do not exist. | Accepted | The screen now labels itself an illustrative preview, states what `npm run report` does today, and says crypt enforcement is planned. The crypt-mcp-power spec later replaced the preview with real crypt entries and replay. |
 | Core contained app-specific names in comments and property fixtures. | Accepted | Core wording and fixture strategy ids are application-neutral. |
 | Shrink properties repeated one fixed input while varying an unused seed. | Accepted | The seed now changes scores, stitch order, zone and single/multi-record shape before all four properties run. |
 | Defense evaluation did not prove replay equality or complete input immutability. | Accepted | The property now replays every evaluation, compares serializable evidence byte-for-byte, and snapshots schema, members, rules, baseline and defense input. |
@@ -31,7 +31,7 @@ The adversarial-arena implementation was reviewed by three read-only Kiro worksp
 |---|---|---|
 | Schema tests should validate exact keys, types, finite numbers, enum membership and arbitrary stitch-removal rebuilds. | Broader world property suite; not required to correct the concrete strategy bugs above. | Add world-specific `*.prop.test.ts` before submission if time permits. |
 | Arena policy ids can contain caller-supplied path-like or timestamp-like text. | Current policies use committed stable ids, but the generic contract should enforce evidence-safe ids. | Add constructor validation and boundary examples before accepting third-party policy adapters. |
-| Crypt persistence, replay, hook enablement and CLI exit 1 are not implemented. | Belongs to the separate crypt-and-cli requirement (R6), not the arena spec. | Keep the preview label until R6 is implemented and tested. |
+| Crypt persistence, replay, hook enablement and CLI exit 1 are not implemented. | Belongs to the separate crypt-and-cli requirement (R6), not the arena spec. | Closed by the crypt-mcp-power spec: crypt entries, replay and CLI exit 1 are implemented and tested. The hook is enabled but a run has not been observed. |
 | Full keyboard, contrast, reduced-motion and under-three-minute evidence needs a browser and recording. | Cannot be established by source review alone. | Complete the manual checklist and demo recording in final validation. |
 | Custom-agent audit commands failed under PowerShell execution policy. | Agent permissions correctly prevented alternate shell workarounds. | Parent session records the `.cmd`-based one-shot results; do not claim the auditor ran them. |
 

@@ -107,7 +107,7 @@ Banks often govern decision rules under model risk management, though each insti
 RIP supports that kind of testing. It does not replace it:
 - **Repeatable.** A seed reproduces a report exactly, which an auditor can check.
 - **Before release.** It runs on a rule change, before the rule ships.
-- **Regression design.** Caught counterexamples are staged for the crypt. The UI labels this as a preview because persistent crypt replay and CLI exit 1 remain R6 work.
+- **Regression design.** Each caught monster can be saved as a Zod-checked JSON entry in `crypt/` with its world, seed, stitches and the rule that caught it. `npm run report` replays every entry against its rule pack and exits 1 if one walks again.
 
 ## 6. Limits, stated plainly
 

@@ -12,6 +12,7 @@ import {
 } from "@rip/core";
 import type {
   ArenaRound,
+  CryptEntryV1,
   RuleSet,
   RunReport,
   World,
@@ -380,6 +381,11 @@ export function engineRunToLabRun(
   const walkers: Walker[] = [];
   const autopsies: Partial<Record<number, Autopsy>> = {};
   const cryptEntries: CryptEntry[] = [];
+  const shrunkByMonster = new Map<number, {
+    monsterId: string;
+    strategyId: string;
+    stitches: readonly IgorStitch[];
+  }>();
 
   for (const walkerSummary of report.walkers) {
     const monster = world.members.find((m) => m.id === walkerSummary.monsterId);
@@ -414,6 +420,11 @@ export function engineRunToLabRun(
       monsterId: numericId,
       stitches: shrinkResult.stitches.length,
       pattern,
+    });
+    shrunkByMonster.set(numericId, {
+      monsterId: monster.id,
+      strategyId: monster.strategyId,
+      stitches: shrinkResult.stitches,
     });
   }
 
@@ -470,6 +481,38 @@ export function engineRunToLabRun(
     const objectives = evaluation.objectives;
     const rejectedDelta = objectives.villagersRejected - report.byOutcome.reject.villagers;
     const reviewDelta = objectives.villagersReview - report.byOutcome.review.villagers;
+    const cryptFiles = evaluation.defense.id === "B" && packId === "starter-fintech"
+      ? cryptEntries.flatMap((entry) => {
+          const shrunk = shrunkByMonster.get(entry.monsterId);
+          if (!shrunk) return [];
+          const catchVerdict = evaluation.round.report.verdicts.find(
+            (verdict) =>
+              verdict.memberId === shrunk.monsterId &&
+              verdict.outcome !== "approve" &&
+              verdict.reasonId !== null,
+          );
+          if (!catchVerdict || catchVerdict.outcome === "approve" || !catchVerdict.reasonId) return [];
+          const id = `stitch-lab-m${entry.monsterId}-registry-review`;
+          const cryptEntry: CryptEntryV1<IgorStitch> = {
+            version: 1,
+            id,
+            worldId: "stitch-lab",
+            seed,
+            strategyId: shrunk.strategyId,
+            rulesPath: "rules/starter-fintech-ward-b.json",
+            monsterId: shrunk.monsterId,
+            stitches: shrunk.stitches,
+            caughtBy: {
+              policyId: "starter-fintech-ward-b",
+              policyVersion: evaluation.round.policy.version,
+              outcome: catchVerdict.outcome,
+              reasonId: catchVerdict.reasonId,
+            },
+          };
+          return [{ fileName: `${id}.json`, entry: cryptEntry }];
+        })
+      : [];
+
     return {
       id: evaluation.defense.id as Fix["id"],
       title: evaluation.defense.label,
@@ -490,6 +533,7 @@ export function engineRunToLabRun(
       conditionCount: objectives.conditionCount,
       newSignalCount: objectives.newSignalCount,
       nightWatch: toNightWatch(evaluation.round),
+      cryptFiles,
     };
   });
 

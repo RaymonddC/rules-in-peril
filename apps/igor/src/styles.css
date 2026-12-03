@@ -923,6 +923,9 @@ details.card summary {
   width: 100%;
   max-width: 104px;
   height: 112px;
+  border: none;
+  font: inherit;
+  cursor: pointer;
   border-radius: 52px 52px 6px 6px;
   display: flex;
   flex-direction: column;

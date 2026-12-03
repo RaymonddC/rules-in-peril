@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { parseCryptEntry } from "@rip/core";
 import { buildIgorLabRun } from "./adapter";
 import { canCastWard } from "../screens/CloseGapScreen";
 import { exampleRulesFile } from "./example-rules";
@@ -53,6 +54,15 @@ describe("Igor arena adapter", () => {
     expect(wardB!.nightWatch.round).toBe(1);
     expect(wardB!.nightWatch.walked).toBe(0);
     expect(wardB!.nightWatch.delta?.walkers).toBe(-result.run.baselineWatch.walked);
+    expect(wardB!.cryptFiles.length).toBe(result.run.walkers.length);
+    expect(parseCryptEntry(wardB!.cryptFiles[0]?.entry).ok).toBe(true);
+    expect(wardB!.cryptFiles.find((file) => file.entry.monsterId === "m17")?.entry.caughtBy).toEqual(
+      expect.objectContaining({
+        policyId: "starter-fintech-ward-b",
+        outcome: "review",
+        reasonId: "registry-mismatch-review",
+      }),
+    );
     expect(wardC?.complete).toBe(false);
     expect(wardC?.monstersWalk).toBeGreaterThan(0);
 

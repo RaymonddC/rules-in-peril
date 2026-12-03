@@ -11,7 +11,7 @@ Kiroween 2026, category Skeleton Crew. The plan of record is the deck in [docs/]
 
 All data is synthetic. Stitch Lab's people live in Vesper, a fictional country, and the signals are a generic model, not any vendor's data.
 
-**Status:** the arena engine, both worlds, both Halloween apps and the CLI report run, with 147 passing tests and all workspace typechecks green. With seed 1818, Stitch Lab catches 75 of 120 monsters; all 45 walkers shrink to 2 stitches; 5 of 880 villagers are rejected (0.6%). Ward B leaves zero residual walkers in the second Night Watch while rejecting 4 villagers and reviewing 125. Ward Circle finds the four-$499 split-refund counterexample and prices cumulative defenses against legitimate tasks. The Crypt screen is explicitly a preview: persistent crypt replay and CLI exit 1 remain R6 work.
+**Status:** the arena engine, both worlds, both Halloween apps, the CLI report, crypt replay and a local MCP server run, with 183 passing tests and all workspace typechecks green. With seed 1818, Stitch Lab catches 75 of 120 monsters; all 45 walkers shrink to 2 stitches; 5 of 880 villagers are rejected (0.6%). Ward B (`rules/starter-fintech-ward-b.json`) catches all 120 while rejecting 4 villagers and reviewing 125. Ward Circle finds the four-$499 split-refund counterexample and prices cumulative defenses against legitimate tasks. `npm run report` replays every file in `crypt/` and exits 1 if one walks again; the committed crypt holds monster #17, caught by Ward B's `registry-mismatch-review` rule.
 
 **Technical depth:** [docs/technical-depth.md](docs/technical-depth.md) covers the method (property-based testing and delta debugging), how each app maps to NIST SP 800-63A-4 and the OWASP Top 10 for LLM Applications, measured fix prices, and the limits.
 
@@ -70,8 +70,12 @@ npm install
 npm run dev:igor          # Stitch Lab, with reload
 npm run dev:salt-circle   # Ward Circle, with reload
 npx vitest run            # every example and property test, once
-npm run report            # Stitch Lab world vs rules/starter-fintech.json, writes reports/latest.md
+npm run report            # every pack in rules/ plus the crypt, writes reports/latest.md, exits 1 if a crypt monster walks
+npm run validate:strategy -- .kiro/proposals/mummy-ring.example.json
+npm run mcp:rip           # local stdio MCP server with run_lab and explain_monster
 ```
+
+To add a caught monster to the crypt, cast a Ward on the Stitch Lab Crypt screen, download its JSON entry, review it, commit it under `crypt/` and run `npm run report`.
 
 The whole site as it is hosted, with the front door at `/` and the apps at `/igor/` and `/salt-circle/`:
 
@@ -116,17 +120,19 @@ The steering files, the rule-engine requirements and design, and the two hooks w
 - **Grave Warden** · `.kiro/agents/grave-warden.md` · reviewed separate villager prices, Pareto evidence and residual-walker labels. It found missing per-Ward report deltas and an overbroad `complete` label; both were corrected.
 - **Crypt Auditor** · `.kiro/agents/crypt-auditor.md` · independently reviewed requirement evidence and caught heuristic Autopsy reasons, misleading crypt enforcement claims, weak shrink generation and stale documentation. Its validation commands were blocked by PowerShell execution policy, so only its source findings are credited; the parent session ran validation with `.cmd` shims.
 - **Review record** · [docs/agent-review.md](docs/agent-review.md) records accepted corrections and deferred findings. Full outputs remain in the Kiro session export.
+- **Offline Claude proposal handoff** · `.kiro/proposals/` · Claude or a human can return strict JSON, which RIP validates with Zod against the selected world's signals before any human-reviewed implementation. The deployed apps make no model call and read no key.
 - **Built-in sub-agent** · Kiro delegated one multi-module job to its general task sub-agent in a fresh context: shrink, fix pricing, the Igor and Salt Circle worlds, the CLI and the two adapters.
 
 ### Agent hooks
 
-- **Lab report on rules save** · `.kiro/hooks/lab-report-on-rules-save.json` · when Kiro saves a rule pack in `rules/`, runs the CLI and rewrites `reports/latest.md`. *Still off: it waits for the crypt and the CLI's exit code.*
+- **Lab report on rules save** · `.kiro/hooks/lab-report-on-rules-save.json` · when Kiro saves a rule pack in `rules/`, runs the CLI and rewrites `reports/latest.md`. Switched on once the crypt and the CLI's exit code existed. Agent edits to a rule pack did not show a hook run, so its status is enabled but not observed.
 - **Property tests after each task** · `.kiro/hooks/property-tests-after-task.json` · intended to run property tests after a spec task. It was switched on while the rule-engine spec ran its 20 tasks, with no record of whether it fired there. It did not visibly fire for the adversarial-arena execution path, so every validation is credited to explicit Kiro terminal commands rather than the hook.
 
 ### Spec-driven development
 
 - **rule-engine** (R3) · `.kiro/specs/rule-engine/` · requirements in EARS and a design with six correctness properties. Kiro wrote the task list and ran all 20 tasks: 14 that built `packages/core/src/rules` and 6 that fixed what a code review found. Its 31 example tests and 14 property tests pass. A second rule engine, written in chat to the same design while the spec ran, was replaced by this one. Nothing built on the chat version had to change.
 - **adversarial-arena** (R2, R4, R5, R7) · `.kiro/specs/adversarial-arena/` · requirements, reviewed design and ten implementation tasks for DecisionPolicy, Night Watches, coverage, Wards, Pareto evidence and both Halloween arenas. Tasks 1–9 were implemented in order with tests after each task; the PostTaskExec hook did not visibly fire, so validation is credited to explicit Kiro terminal runs rather than the hook.
+- **crypt-mcp-power** (R6, R9) · `.kiro/specs/crypt-mcp-power/` · requirements, design and ten tasks for the crypt entry format, crypt replay with CLI exit codes, browser crypt downloads, the MCP server and the Power. Tasks 1–5 and 7 are done with tests; the manual Kiro steps in tasks 6, 8, 9 and 10 are recorded as open in its `tasks.md`.
 
 The prompt that starts each spec in Kiro is kept in [docs/kiro-prompts.md](docs/kiro-prompts.md), with the order the specs run in.
 
@@ -139,7 +145,7 @@ What the spec changed: the six properties existed before any code, so the tests 
 
 ### MCP
 
-None yet. P1: the tools `run_lab` and `explain_monster`, callable from Kiro chat.
+- **rip-policy-arena** · `packages/cli/src/mcp-server.ts` · a local stdio server (`npm run mcp:rip`) with two tools: `run_lab` runs a world against a rule pack and seed, and `explain_monster` returns the Autopsy of one walker. Inputs are checked with Zod and rules paths must stay inside `rules/`. Tests call both tools through an in-memory MCP client. It is a dev tool only: it is not in the site bundle or the Cloud Run image. To connect it in Kiro, copy [docs/rip-mcp.example.json](docs/rip-mcp.example.json) to `.kiro/settings/mcp.json`. No call from Kiro chat has been recorded yet.
 
 ### Property-based testing
 
@@ -151,7 +157,7 @@ None yet. P1: the tools `run_lab` and `explain_monster`, callable from Kiro chat
 
 ### Kiro powers
 
-None used.
+- **rip-policy-arena** · `.kiro/powers/rip-policy-arena/` · packages the MCP server with steering for synthetic data, first-match rules, label blindness and "smallest found" wording, plus a `run-rip-policy-arena` skill. Written but not yet imported or activated in Kiro.
 
 ## License
 

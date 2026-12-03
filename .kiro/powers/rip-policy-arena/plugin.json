@@ -1,0 +1,18 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "rip-policy-arena",
+  "version": "0.1.0",
+  "description": "Run RIP's seeded synthetic policy arena and explain the smallest monster found by the search.",
+  "author": {
+    "name": "RIP team"
+  },
+  "keywords": [
+    "RIP",
+    "policy arena",
+    "run lab",
+    "explain monster",
+    "Night Watch",
+    "Stitch Lab",
+    "Ward Circle"
+  ]
+}

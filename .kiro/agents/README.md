@@ -43,3 +43,13 @@ kiro-cli chat --agent crypt-auditor
 Then paste the corresponding review request above. In an existing Kiro CLI chat, use `/agent swap` and select the workspace agent instead of starting another process.
 
 The definitions grant only tag-based tool access. `monster-doctor` and `grave-warden` have `read` only. `crypt-auditor` has `read` and `shell`, with its prompt restricting shell use to the listed one-shot validations and read-only local Git commands. None includes MCP tools, Powers, write tools, or network tools.
+
+## Offline Claude proposal handoff
+
+To ask a Claude-backed Kiro session for a strategy without adding a runtime model or key, use the copy-ready prompt in `.kiro/proposals/README.md`. Save JSON only, then validate it:
+
+```powershell
+npm run validate:strategy -- .kiro/proposals/your-proposal.json
+```
+
+After validation, invoke Monster Doctor and Grave Warden on the proposal. Validation checks shape and world signals; it does not approve or implement the strategy.

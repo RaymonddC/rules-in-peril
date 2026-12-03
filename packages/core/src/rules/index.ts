@@ -77,6 +77,27 @@ export {
 } from "../defense/pareto";
 export { evaluateDefenses } from "../defense/evaluate-defenses";
 
+// Versioned crypt regression entries
+export type {
+  CryptEntryResult,
+  CryptEntryV1,
+} from "../crypt/crypt-entry";
+export {
+  CryptEntrySchema,
+  RulesPathSchema,
+  parseCryptEntry,
+} from "../crypt/crypt-entry";
+
+// Offline, validated strategy proposals for build-time AI or human review
+export type {
+  StrategyProposal,
+  StrategyProposalResult,
+} from "../proposals/strategy-proposal";
+export {
+  parseStrategyProposal,
+  StrategyProposalSchema,
+} from "../proposals/strategy-proposal";
+
 // Pricing compatibility API
 export { priceFixes } from "../pricing/index";
 export type { PricedFix, ProposedFix } from "../pricing/index";

@@ -15,7 +15,9 @@
     "build:apps": "npm run build -w @rip/igor && npm run build -w @rip/salt-circle",
     "build:site": "node build-site.mjs",
     "preview:site": "vite preview --outDir dist --port 4173 --strictPort",
-    "report": "vite-node packages/cli/src/run.ts rules/starter-fintech.json"
+    "report": "vite-node packages/cli/src/run.ts",
+    "validate:strategy": "vite-node packages/cli/src/validate-strategy.ts",
+    "mcp:rip": "vite-node packages/cli/src/mcp-server.ts"
   },
   "devDependencies": {
     "vite-node": "^6.0.0"

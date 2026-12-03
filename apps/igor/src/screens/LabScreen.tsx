@@ -21,6 +21,7 @@ const MARK_CLASS: Record<MemberMark, string> = {
 // The dots animate in CSS with a 2.2ms step each (motion.css). The counters
 // follow the same clock so they land together.
 const DOT_STEP_MS = 2.2;
+const SWARM_SIZE = 24;
 
 const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(1)}%`;
 
@@ -231,16 +232,34 @@ export function LabScreen() {
             Each square is one applicant. <strong style={{ color: "var(--ember-strong)" }}>Orange squares</strong> are monsters your
             rules let in.
           </p>
-          <div
-            key={playKey}
-            className="field"
-            data-playing={playing}
-            role="img"
-            aria-label={`${t.applicants} applicants: ${t.walked} monsters walked, ${t.caught} caught, ${t.villagersRejected} villagers rejected, ${t.villagersReview} in review, ${t.villagers - t.villagersRejected - t.villagersReview} approved`}
-          >
-            {run.marks.map((m, i) => (
-              <span key={i} className={MARK_CLASS[m]} style={{ "--i": i } as CSSProperties} />
-            ))}
+          <div key={playKey} className="attack-stage">
+            {playing && (
+              <div className="attack-swarm" aria-hidden="true">
+                {Array.from({ length: SWARM_SIZE }, (_, i) => (
+                  <span
+                    key={i}
+                    className={`swarm-monster ${i % 6 === 0 ? "swarm-walker" : "swarm-caught"}`}
+                    style={{
+                      "--lane": `${5 + ((i * 37) % 88)}%`,
+                      "--drift": `${((i % 5) - 2) * 13}px`,
+                      "--delay": `${i * 43}ms`,
+                      "--tilt": `${((i % 7) - 3) * 4}deg`,
+                      "--tilt-end": `${((i % 7) - 3) * -4}deg`,
+                    } as CSSProperties}
+                  />
+                ))}
+              </div>
+            )}
+            <div
+              className="field"
+              data-playing={playing}
+              role="img"
+              aria-label={`${t.applicants} applicants: ${t.walked} monsters walked, ${t.caught} caught, ${t.villagersRejected} villagers rejected, ${t.villagersReview} in review, ${t.villagers - t.villagersRejected - t.villagersReview} approved`}
+            >
+              {run.marks.map((m, i) => (
+                <span key={i} className={MARK_CLASS[m]} style={{ "--i": i } as CSSProperties} />
+              ))}
+            </div>
           </div>
           <ul className="legend">
             <li><span className="swatch m-walked" />Monster walked in</li>

@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "id": "stitch-lab-m17-registry-review",
+  "worldId": "stitch-lab",
+  "seed": 1818,
+  "strategyId": "borrowed-number",
+  "rulesPath": "rules/starter-fintech-ward-b.json",
+  "monsterId": "m17",
+  "stitches": [
+    {
+      "part": "idNumber",
+      "kind": "borrowed",
+      "docScore": 66,
+      "ownerAge": 13
+    },
+    {
+      "part": "name",
+      "statedAge": 25
+    }
+  ],
+  "caughtBy": {
+    "policyId": "starter-fintech-ward-b",
+    "policyVersion": "rules-269db5f6",
+    "outcome": "review",
+    "reasonId": "registry-mismatch-review"
+  }
+}

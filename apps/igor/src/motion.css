@@ -295,6 +295,84 @@
 
 /* ---------- Attack run ---------- */
 
+.attack-stage {
+  position: relative;
+  overflow: hidden;
+  min-height: 180px;
+  border-radius: 12px;
+  isolation: isolate;
+}
+.attack-swarm {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgb(245 240 232 / 0.86), transparent 24%, transparent 76%, rgb(245 240 232 / 0.54));
+}
+.swarm-monster {
+  position: absolute;
+  top: var(--lane);
+  left: -30px;
+  width: 18px;
+  height: 22px;
+  border-radius: 9px 9px 6px 6px;
+  transform: translateY(-50%) rotate(var(--tilt)) scale(0.75);
+  opacity: 0;
+  animation: swarm-charge 1.35s cubic-bezier(0.3, 0.75, 0.2, 1) both;
+  animation-delay: var(--delay);
+}
+.swarm-monster::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 4px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--ground);
+  box-shadow: 7px 0 var(--ground);
+}
+.swarm-monster::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  bottom: -5px;
+  width: 4px;
+  height: 9px;
+  border-radius: 0 0 4px 4px;
+  background: inherit;
+  box-shadow: 8px 0 currentColor;
+}
+.swarm-caught {
+  color: var(--night-2);
+  background: var(--night-2);
+  box-shadow: -12px 0 18px -8px rgb(30 27 36 / 0.72);
+}
+.swarm-walker {
+  color: var(--ember);
+  background: var(--ember);
+  box-shadow: -14px 0 20px -7px rgb(232 118 44 / 0.8);
+}
+@keyframes swarm-charge {
+  0% {
+    left: -30px;
+    opacity: 0;
+    transform: translateY(-50%) rotate(var(--tilt)) scale(0.55);
+  }
+  12% { opacity: 0.95; }
+  68% {
+    left: 68%;
+    opacity: 0.95;
+    transform: translateY(calc(-50% + var(--drift))) rotate(var(--tilt-end)) scale(1);
+  }
+  100% {
+    left: calc(100% + 8px);
+    opacity: 0;
+    transform: translateY(calc(-50% - var(--drift))) rotate(var(--tilt)) scale(0.35);
+  }
+}
+
 @keyframes dot-in {
   from {
     opacity: 0.12;
@@ -447,6 +525,9 @@
   .hits .bars span,
   .nextbar {
     animation: none;
+  }
+  .attack-swarm {
+    display: none;
   }
   .press:active:not(:disabled),
   .btn:active:not(:disabled),

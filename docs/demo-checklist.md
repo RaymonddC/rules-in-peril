@@ -26,7 +26,7 @@ Open:
 - [ ] One-more-cut evidence names `low-doc-score` and `under-18` from actual policy replay.
 - [ ] Ward B starts selected with the visible demo preference.
 - [ ] Night Watch 2 shows zero residual walkers, 4 villagers rejected and 125 reviewed.
-- [ ] Crypt clearly says it is an illustrative preview and does not claim active exit-1, hook or pull-request enforcement.
+- [ ] Crypt offers one JSON download per caught monster and says it is enforced only after the entry is committed under `crypt/` and `npm run report` runs. It does not claim hook or pull-request enforcement.
 
 ## Ward Circle primary path
 

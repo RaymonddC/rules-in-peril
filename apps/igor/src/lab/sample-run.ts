@@ -204,6 +204,7 @@ export const sampleRun: LabRun = {
         villagersRejected: 34, villagersReview: 38,
         delta: { walkers: -41, villagersRejected: 27, villagersReview: 0 },
       },
+      cryptFiles: [],
     },
     {
       id: "B",
@@ -224,6 +225,7 @@ export const sampleRun: LabRun = {
         villagersRejected: 7, villagersReview: 65,
         delta: { walkers: -41, villagersRejected: 0, villagersReview: 27 },
       },
+      cryptFiles: [],
     },
     {
       id: "C",
@@ -244,6 +246,7 @@ export const sampleRun: LabRun = {
         villagersRejected: 69, villagersReview: 33,
         delta: { walkers: -29, villagersRejected: 62, villagersReview: -5 },
       },
+      cryptFiles: [],
     },
   ],
   crypt: crypt(),
