@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "rip-policy-arena": {
+      "command": "npm",
+      "args": ["run", "--silent", "mcp:rip"],
+      "disabled": false,
+      "autoApprove": [],
+      "disabledTools": []
+    }
+  }
+}

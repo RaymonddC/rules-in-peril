@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { ExplainMonsterInputSchema, RunLabInputSchema } from "./mcp-schemas";
@@ -35,15 +34,8 @@ export function createRipMcpServer(workspaceRoot = process.cwd()): McpServer {
   return server;
 }
 
-async function main(): Promise<void> {
-  const server = createRipMcpServer();
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-}
-
-if (process.argv[1]?.replace(/\\/g, "/").endsWith("/mcp-server.ts")) {
-  main().catch((error: unknown) => {
-    console.error(`RIP MCP server failed: ${error instanceof Error ? error.message : String(error)}`);
-    process.exit(1);
-  });
+/** Serve RIP over stdio. Protocol goes to stdout; diagnostics go to stderr. */
+export async function startRipMcpServer(workspaceRoot = process.cwd()): Promise<void> {
+  const server = createRipMcpServer(workspaceRoot);
+  await server.connect(new StdioServerTransport());
 }
