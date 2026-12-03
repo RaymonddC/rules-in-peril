@@ -125,7 +125,7 @@ The steering files, the rule-engine requirements and design, and the two hooks w
 
 ### Agent hooks
 
-- **Lab report on rules save** · `.kiro/hooks/lab-report-on-rules-save.json` · when Kiro saves a rule pack in `rules/`, runs the CLI and rewrites `reports/latest.md`. Switched on once the crypt and the CLI's exit code existed. Agent edits to a rule pack did not show a hook run, so its status is enabled but not observed.
+- **Lab report on rules save** · `.kiro/hooks/lab-report-on-rules-save.json` · when Kiro saves a rule pack in `rules/`, runs the CLI and rewrites `reports/latest.md`. Switched on once the crypt and the CLI's exit code existed. Observed twice: an agent edit to `rules/starter-fintech.json` (`40` to `40.0`, same meaning) and its revert each rewrote `reports/latest.md` within a second, with the same content and the crypt at 1 caught, 0 rose. The hook's console output was not captured.
 - **Property tests after each task** · `.kiro/hooks/property-tests-after-task.json` · intended to run property tests after a spec task. It was switched on while the rule-engine spec ran its 20 tasks, with no record of whether it fired there. It did not visibly fire for the adversarial-arena execution path, so every validation is credited to explicit Kiro terminal commands rather than the hook.
 
 ### Spec-driven development
@@ -145,7 +145,7 @@ What the spec changed: the six properties existed before any code, so the tests 
 
 ### MCP
 
-- **rip-policy-arena** · `packages/cli/src/mcp-server.ts` · a local stdio server (`npm run mcp:rip`) with two tools: `run_lab` runs a world against a rule pack and seed, and `explain_monster` returns the Autopsy of one walker. Inputs are checked with Zod and rules paths must stay inside `rules/`. Tests call both tools through an in-memory MCP client. It is a dev tool only: it is not in the site bundle or the Cloud Run image. To connect it in Kiro, copy [docs/rip-mcp.example.json](docs/rip-mcp.example.json) to `.kiro/settings/mcp.json`. No call from Kiro chat has been recorded yet.
+- **rip-policy-arena** · `packages/cli/src/mcp-server.ts` · a local stdio server (`npm run mcp:rip`) with two tools: `run_lab` runs a world against a rule pack and seed, and `explain_monster` returns the Autopsy of one walker. Inputs are checked with Zod and rules paths must stay inside `rules/`. Tests call both tools through an in-memory MCP client. It is a dev tool only: it is not in the site bundle or the Cloud Run image. Kiro starts it from the Power below (or from `.kiro/settings/mcp.json`; keep only one on). Called from Kiro chat: `run_lab` for stitch-lab, `rules/starter-fintech.json`, seed 1818 returned 75 caught, 45 walked, 5 villagers rejected and 47 reviewed, matching `reports/latest.md`; `explain_monster` for m17 returned 9 stitches shrunk to 2 (a child's ID number, a made-up name) with blind spot `registry`. Launching it for real found a bug the in-memory tests missed: the server exited at startup because its "am I the entry file" check failed under `vite-node`. Fix: a separate `mcp-main.ts` entry file.
 
 ### Property-based testing
 
@@ -157,7 +157,7 @@ What the spec changed: the six properties existed before any code, so the tests 
 
 ### Kiro powers
 
-- **rip-policy-arena** · `.kiro/powers/rip-policy-arena/` · packages the MCP server with steering for synthetic data, first-match rules, label blindness and "smallest found" wording, plus a `run-rip-policy-arena` skill. Written but not yet imported or activated in Kiro.
+- **rip-policy-arena** · `.kiro/powers/rip-policy-arena/` · packages the MCP server with steering for synthetic data, first-match rules, label blindness and "smallest found" wording, plus a `run-rip-policy-arena` skill. Imported into Kiro IDE from the folder; the `run_lab` and `explain_monster` calls above ran through the Power's bundled server.
 
 ## License
 

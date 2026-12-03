@@ -56,7 +56,7 @@ Run tasks in order. Stop after each task for review. A task is complete only whe
   - Preserve keyboard operation and reduced-motion behavior.
   - _Requirements: 2.1–2.6, 3.5–3.7_
 
-- [ ] 6. Enable and actually test the rule-save hook
+- [x] 6. Enable and actually test the rule-save hook
   - Confirm all Task 1–5 tests, typechecks, build and report pass before enabling.
   - Change only the existing hook's enabled state; keep `npm run --silent report` and the rules matcher.
   - Make one semantics-preserving Kiro edit to a rule JSON and observe whether PostFileSave fires.
@@ -76,7 +76,7 @@ Run tasks in order. Stop after each task for review. A task is complete only whe
   - Verify MCP code is absent from Vite bundles through import boundaries and successful static build.
   - _Requirements: 6.1–6.8, 7.1–7.8, 8.1–8.8, 10.1–10.6; Properties 4–8_
 
-- [ ] 8. Configure Kiro MCP and make real tool calls
+- [x] 8. Configure Kiro MCP and make real tool calls
   - Create `.kiro/settings/mcp.json` with portable npm command, no cwd, env, key or auto-approval.
   - Connect `rip-policy-arena` in Kiro and verify exactly `run_lab` and `explain_monster` appear.
   - Call `run_lab` for Stitch Lab, `rules/starter-fintech.json`, seed 1818.
@@ -86,7 +86,7 @@ Run tasks in order. Stop after each task for review. A task is complete only whe
   - If Kiro cannot connect, report the actual error and do not claim MCP use.
   - _Requirements: 6.1–6.8, 7.1–7.8, 8.6–8.8_
 
-- [ ] 9. Package, import and invoke the RIP Kiro Power
+- [x] 9. Package, import and invoke the RIP Kiro Power
   - Create valid `.kiro/powers/rip-policy-arena/plugin.json` and bundled stdio `mcp.json`.
   - Add `/run-rip-policy-arena` skill with matching folder/frontmatter names.
   - Add Power instructions and steering for synthetic-only data, stable inputs, first-match policy, label blindness, separate prices and smallest-found wording.
@@ -115,7 +115,7 @@ Run tasks in order. Stop after each task for review. A task is complete only whe
 ## Status notes
 
 - Task 2: Ward Circle still builds its baseline from `GUARDRAIL_PACK` in `apps/salt-circle/world/index.ts`. `world-codecs.test.ts` fails if `rules/ward-circle-guardrails.json` drifts from it. The app does not read the JSON file directly.
-- Task 6: the hook is enabled. Agent edits to `rules/starter-fintech-ward-b.json` did not show a PostFileSave run. Status: enabled but not observed.
-- Task 8: the agent could not write `.kiro/settings/mcp.json` (workspace permission rule). `docs/rip-mcp.example.json` holds the config to copy. No Kiro MCP call has been made yet.
-- Task 9: Power files exist under `.kiro/powers/rip-policy-arena/`. The Power has not been imported or activated in Kiro yet.
+- Task 6: observed. An agent edit to `rules/starter-fintech.json` (`40` to `40.0`) and its revert each rewrote `reports/latest.md` within a second; crypt stayed 1 caught, 0 rose. The hook's console output was not captured.
+- Task 8: the user created `.kiro/settings/mcp.json`. A real stdio launch showed the server exited at startup under `vite-node`; fixed with `mcp-main.ts`.
+- Task 9: the user imported the Power. From Kiro chat, `run_lab` (stitch-lab, `rules/starter-fintech.json`, 1818) returned 75 caught / 45 walked / 5 rejected / 47 review, and `explain_monster` m17 returned 9 → 2 stitches with blind spot `registry`. Both match the direct orchestration tests.
 - Task 10: tests (34 files, 183 tests), all workspace typechecks, `npm run build:site`, `npm run report` (exit 0, crypt 1 caught, 0 rose) and the strategy validator pass. The last deploy run for `701e1f8` succeeded in GitHub Actions. Public URL requests, the manual accessibility checks, the video and the session export are still open.
